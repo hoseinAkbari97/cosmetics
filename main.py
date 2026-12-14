@@ -1,0 +1,540 @@
+"""Glow Beauty API — shop, blog, contact, auth, admin, React frontend."""
+
+import hashlib
+import hmac
+import os
+import re
+import secrets
+import time
+from datetime import datetime, timezone
+from typing import Optional
+
+from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.staticfiles import StaticFiles
+
+import storage
+from data import BLOG_POSTS
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+SESSION_TTL = 12 * 3600
+USER_SESSION_TTL = 7 * 24 * 3600
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+app = FastAPI(title="Glow Beauty API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+SESSIONS: dict = {}
+USER_SESSIONS: dict = {}
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def resolve_lang(request: Request) -> str:
+    lang = request.query_params.get("lang")
+    if lang in ("en", "fa"):
+        return lang
+    accept = request.headers.get("accept-language", "")
+    for token in accept.split(","):
+        tag = token.strip().split(";")[0].strip().lower()
+        if tag.startswith("fa"):
+            return "fa"
+        if tag.startswith("en"):
+            return "en"
+    return "en"
+
+
+def category_name(category_id: str, lang: str) -> str:
+    for c in storage.get_categories():
+        if c["id"] == category_id:
+            return c[lang]
+    return category_id
+
+
+def localize_product(p: dict, lang: str) -> dict:
+    return {
+        "id": p["id"],
+        "category": p["category"],
+        "category_name": category_name(p["category"], lang),
+        "name": p["name"][lang],
+        "desc": p["desc"][lang],
+        "price": p["price"],
+        "old_price": p["old_price"],
+        "rating": p["rating"],
+        "emoji": p["emoji"],
+        "badge": p["badge"],
+        "media": p.get("media", []),
+    }
+
+
+def require_admin(request: Request) -> str:
+    token = request.cookies.get("admin_session")
+    expiry = SESSIONS.get(token) if token else None
+    if not expiry or expiry < time.time():
+        if token:
+            SESSIONS.pop(token, None)
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return token
+
+
+def _to_float(value, field: str) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail=f"Invalid {field}")
+
+
+def validate_media(raw) -> list:
+    media = []
+    if isinstance(raw, list):
+        for item in raw[:12]:
+            if not isinstance(item, dict):
+                continue
+            url = str(item.get("url", "")).strip()
+            if not url:
+                continue
+            typ = item.get("type") if item.get("type") in ("image", "video") else "image"
+            media.append({"type": typ, "url": url[:1000]})
+    return media
+
+
+def validate_product(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Invalid payload")
+    name = payload.get("name") or {}
+    desc = payload.get("desc") or {}
+    en_name = str(name.get("en", "")).strip()
+    fa_name = str(name.get("fa", "")).strip()
+    if not en_name or not fa_name:
+        raise HTTPException(status_code=400, detail="English and Persian names are required")
+    cat = str(payload.get("category", "")).strip()
+    if cat not in {c["id"] for c in storage.get_categories()}:
+        raise HTTPException(status_code=400, detail="Unknown category")
+    price = _to_float(payload.get("price"), "price")
+    if price <= 0:
+        raise HTTPException(status_code=400, detail="Price must be greater than zero")
+    old_price = None
+    if payload.get("old_price") not in (None, ""):
+        old_price = _to_float(payload.get("old_price"), "old price")
+        if old_price <= 0:
+            old_price = None
+    rating = max(0.0, min(5.0, _to_float(payload.get("rating") or 0, "rating")))
+    emoji = (str(payload.get("emoji") or "🧴").strip() or "🧴")[:8]
+    badge = str(payload.get("badge") or "").strip() or None
+    return {
+        "category": cat,
+        "name": {"en": en_name, "fa": fa_name},
+        "desc": {
+            "en": str(desc.get("en", "")).strip(),
+            "fa": str(desc.get("fa", "")).strip(),
+        },
+        "price": round(price),
+        "old_price": round(old_price) if old_price else None,
+        "rating": round(rating, 1),
+        "emoji": emoji,
+        "badge": badge,
+        "media": validate_media(payload.get("media")),
+    }
+
+
+def validate_category(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Invalid payload")
+    en = str(payload.get("en", "")).strip()
+    fa = str(payload.get("fa", "")).strip()
+    if not en or not fa:
+        raise HTTPException(status_code=400, detail="English and Persian names are required")
+    emoji = (str(payload.get("emoji") or "✨").strip() or "✨")[:8]
+    return {"en": en, "fa": fa, "emoji": emoji, "media": validate_media(payload.get("media"))}
+
+
+def slugify(text: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return slug or "category"
+
+
+def _public_user(user: dict) -> dict:
+    return {"id": user["id"], "name": user["name"], "email": user["email"]}
+
+
+def _hash_password(password: str, salt_hex: str) -> str:
+    return hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), 200_000
+    ).hex()
+
+
+def _set_user_session(user: dict) -> JSONResponse:
+    token = secrets.token_urlsafe(32)
+    USER_SESSIONS[token] = (user["id"], time.time() + USER_SESSION_TTL)
+    resp = JSONResponse({"ok": True, "user": _public_user(user)})
+    resp.set_cookie(
+        "user_session", token, httponly=True, samesite="lax", max_age=USER_SESSION_TTL
+    )
+    return resp
+
+
+def _current_user(request: Request):
+    token = request.cookies.get("user_session")
+    entry = USER_SESSIONS.get(token) if token else None
+    if not entry or entry[1] < time.time():
+        return None
+    for u in storage.get_users():
+        if u["id"] == entry[0]:
+            return u
+    return None
+
+
+# ---------------------------------------------------------------- public API
+
+
+@app.get("/api/lang")
+def get_lang_info() -> dict:
+    return {"languages": ["en", "fa"]}
+
+
+@app.get("/api/categories")
+def get_categories(request: Request) -> list:
+    lang = resolve_lang(request)
+    return [
+        {
+            "id": c["id"],
+            "name": c[lang],
+            "emoji": c.get("emoji", "✨"),
+            "media": c.get("media", []),
+        }
+        for c in storage.get_categories()
+    ]
+
+
+@app.get("/api/products")
+def get_products(
+    request: Request,
+    category: Optional[str] = None,
+    search: Optional[str] = None,
+) -> list:
+    lang = resolve_lang(request)
+    items = [localize_product(p, lang) for p in storage.get_products()]
+    if category:
+        items = [p for p in items if p["category"] == category]
+    if search:
+        s = search.strip().lower()
+        items = [
+            p
+            for p in items
+            if s in p["name"].lower()
+            or s in p["desc"].lower()
+            or s in p["category_name"].lower()
+        ]
+    return items
+
+
+@app.get("/api/products/{product_id}")
+def get_product(product_id: int, request: Request) -> dict:
+    lang = resolve_lang(request)
+    for p in storage.get_products():
+        if p["id"] == product_id:
+            return localize_product(p, lang)
+    raise HTTPException(status_code=404, detail="Product not found")
+
+
+# ---------------------------------------------------------------- blog
+
+
+@app.get("/api/blog")
+def get_blog(request: Request) -> list:
+    lang = resolve_lang(request)
+    return [
+        {
+            "slug": post["slug"],
+            "title": post["title"][lang],
+            "excerpt": post["excerpt"][lang],
+            "date": post["date"],
+            "emoji": post["emoji"],
+        }
+        for post in BLOG_POSTS
+    ]
+
+
+@app.get("/api/blog/{slug}")
+def get_blog_post(slug: str, request: Request) -> dict:
+    lang = resolve_lang(request)
+    for post in BLOG_POSTS:
+        if post["slug"] == slug:
+            return {
+                "slug": slug,
+                "title": post["title"][lang],
+                "excerpt": post["excerpt"][lang],
+                "body": post["body"][lang],
+                "date": post["date"],
+                "emoji": post["emoji"],
+            }
+    raise HTTPException(status_code=404, detail="Post not found")
+
+
+# ---------------------------------------------------------------- contact
+
+
+@app.post("/api/contact")
+def contact(payload: dict = Body(...)):
+    name = str(payload.get("name", "")).strip()
+    email = str(payload.get("email", "")).strip().lower()
+    message = str(payload.get("message", "")).strip()
+    if len(name) < 2:
+        raise HTTPException(status_code=400, detail="Please enter your name")
+    if not EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Please enter a valid email")
+    if len(message) < 5:
+        raise HTTPException(status_code=400, detail="Please write a longer message")
+    msg = storage.add_message(
+        {
+            "name": name,
+            "email": email,
+            "message": message[:2000],
+            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+    )
+    return {"ok": True, "id": msg["id"]}
+
+
+# ---------------------------------------------------------------- auth
+
+
+@app.post("/api/auth/register")
+def auth_register(payload: dict = Body(...)):
+    name = str(payload.get("name", "")).strip()
+    email = str(payload.get("email", "")).strip().lower()
+    password = str(payload.get("password", ""))
+    if len(name) < 2:
+        raise HTTPException(status_code=400, detail="Name is too short")
+    if not EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Invalid email")
+    if len(password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    if storage.find_user_by_email(email):
+        raise HTTPException(status_code=400, detail="This email is already registered")
+    salt = secrets.token_hex(16)
+    user = {
+        "name": name,
+        "email": email,
+        "salt": salt,
+        "password_hash": _hash_password(password, salt),
+    }
+    user = storage.add_user(user)
+    return _set_user_session(user)
+
+
+@app.post("/api/auth/login")
+def auth_login(payload: dict = Body(...)):
+    email = str(payload.get("email", "")).strip().lower()
+    password = str(payload.get("password", ""))
+    user = storage.find_user_by_email(email)
+    if not user or not hmac.compare_digest(
+        _hash_password(password, user["salt"]), user["password_hash"]
+    ):
+        raise HTTPException(status_code=401, detail="Wrong email or password")
+    return _set_user_session(user)
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request):
+    user = _current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not signed in")
+    return {"ok": True, "user": _public_user(user)}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request):
+    token = request.cookies.get("user_session")
+    if token:
+        USER_SESSIONS.pop(token, None)
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie("user_session")
+    return resp
+
+
+# ---------------------------------------------------------------- admin auth
+
+
+@app.post("/api/admin/login")
+def admin_login(payload: dict = Body(...)):
+    if str(payload.get("password", "")) != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Wrong password")
+    token = secrets.token_urlsafe(32)
+    SESSIONS[token] = time.time() + SESSION_TTL
+    response = JSONResponse({"ok": True})
+    response.set_cookie(
+        "admin_session", token, httponly=True, samesite="lax", max_age=SESSION_TTL
+    )
+    return response
+
+
+@app.post("/api/admin/logout")
+def admin_logout(request: Request):
+    token = request.cookies.get("admin_session")
+    if token:
+        SESSIONS.pop(token, None)
+    response = JSONResponse({"ok": True})
+    response.delete_cookie("admin_session")
+    return response
+
+
+@app.get("/api/admin/me")
+def admin_me(request: Request):
+    require_admin(request)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- admin data
+
+
+@app.get("/api/admin/products")
+def admin_products(request: Request) -> list:
+    require_admin(request)
+    return storage.get_products()
+
+
+@app.post("/api/admin/products")
+def admin_create_product(request: Request, payload: dict = Body(...)):
+    require_admin(request)
+    product = validate_product(payload)
+    return storage.add_product(product)
+
+
+@app.put("/api/admin/products/{product_id}")
+def admin_update_product(product_id: int, request: Request, payload: dict = Body(...)):
+    require_admin(request)
+    fields = validate_product(payload)
+    updated = storage.update_product(product_id, fields)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return updated
+
+
+@app.delete("/api/admin/products/{product_id}")
+def admin_delete_product(product_id: int, request: Request):
+    require_admin(request)
+    if not storage.delete_product(product_id):
+        raise HTTPException(status_code=404, detail="Product not found")
+    return {"ok": True}
+
+
+@app.get("/api/admin/categories")
+def admin_categories(request: Request) -> list:
+    require_admin(request)
+    products = storage.get_products()
+    counts = {}
+    for p in products:
+        counts[p["category"]] = counts.get(p["category"], 0) + 1
+    return [{**c, "products": counts.get(c["id"], 0)} for c in storage.get_categories()]
+
+
+@app.post("/api/admin/categories")
+def admin_create_category(request: Request, payload: dict = Body(...)):
+    require_admin(request)
+    data = validate_category(payload)
+    used = {c["id"] for c in storage.get_categories()}
+    base = slugify(data["en"])
+    cid = base
+    n = 2
+    while cid in used:
+        cid = f"{base}-{n}"
+        n += 1
+    return storage.add_category({"id": cid, **data})
+
+
+@app.put("/api/admin/categories/{category_id}")
+def admin_update_category(category_id: str, request: Request, payload: dict = Body(...)):
+    require_admin(request)
+    data = validate_category(payload)
+    updated = storage.update_category(category_id, data)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return updated
+
+
+@app.delete("/api/admin/categories/{category_id}")
+def admin_delete_category(category_id: str, request: Request):
+    require_admin(request)
+    if any(p["category"] == category_id for p in storage.get_products()):
+        raise HTTPException(
+            status_code=400,
+            detail="Move or delete the products in this category first.",
+        )
+    if not storage.delete_category(category_id):
+        raise HTTPException(status_code=404, detail="Category not found")
+    return {"ok": True}
+
+
+@app.get("/api/admin/stats")
+def admin_stats(request: Request) -> dict:
+    require_admin(request)
+    products = storage.get_products()
+    avg = sum(p["price"] for p in products) / len(products) if products else 0
+    return {
+        "products": len(products),
+        "categories": len(storage.get_categories()),
+        "average_price": round(avg),
+        "users": len(storage.get_users()),
+        "messages": len(storage.get_messages()),
+    }
+
+
+@app.get("/api/admin/messages")
+def admin_messages(request: Request) -> list:
+    require_admin(request)
+    return list(reversed(storage.get_messages()))
+
+
+# ---------------------------------------------------------------- frontend
+
+
+def _spa_index():
+    index = os.path.join(DIST_DIR, "index.html")
+    if not os.path.isfile(index):
+        return JSONResponse(
+            {"detail": "Frontend not built. Run: cd frontend && npm install && npm run build"},
+            status_code=503,
+        )
+    return FileResponse(index)
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_page():
+    return _spa_index()
+
+
+for _path in ["/shop", "/blog", "/contact", "/login", "/register"]:
+    app.add_api_route(_path, _spa_index, methods=["GET"], include_in_schema=False)
+
+
+@app.get("/product/{product_id}", include_in_schema=False)
+def product_page(product_id: str):
+    return _spa_index()
+
+
+@app.get("/blog/{slug}", include_in_schema=False)
+def blog_post_page(slug: str):
+    return _spa_index()
+
+
+if os.path.isdir(DIST_DIR):
+    app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="static")
+else:
+    @app.get("/", include_in_schema=False)
+    def missing_frontend():
+        return JSONResponse(
+            {"detail": "Frontend not built. Run: cd frontend && npm install && npm run build"},
+            status_code=503,
+        )

@@ -1,0 +1,175 @@
+"""JSON-backed storage for categories, products, users, and messages."""
+
+import json
+import os
+import threading
+
+from data import CATEGORIES, PRODUCTS
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.environ.get("DATA_DIR", BASE_DIR)
+STORE_PATH = os.path.join(DATA_DIR, "store.json")
+
+_lock = threading.RLock()
+
+
+def _seed() -> dict:
+    return {
+        "categories": [dict(c) for c in CATEGORIES],
+        "products": [
+            {
+                "id": p["id"],
+                "category": p["category"],
+                "name": dict(p["name"]),
+                "desc": dict(p["desc"]),
+                "price": p["price"],
+                "old_price": p["old_price"],
+                "rating": p["rating"],
+                "emoji": p["emoji"],
+                "badge": p["badge"],
+                "media": list(p.get("media", [])),
+            }
+            for p in PRODUCTS
+        ],
+        "users": [],
+        "messages": [],
+    }
+
+
+def _normalize(state: dict) -> dict:
+    """Fill fields that older store files may not have."""
+    state.setdefault("users", [])
+    state.setdefault("messages", [])
+    for c in state.get("categories", []):
+        c.setdefault("emoji", "✨")
+        c.setdefault("media", [])
+    for p in state.get("products", []):
+        p.setdefault("media", [])
+    return state
+
+
+def _write(state: dict) -> None:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    tmp = STORE_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, STORE_PATH)
+
+
+def load() -> dict:
+    with _lock:
+        if not os.path.exists(STORE_PATH):
+            state = _normalize(_seed())
+            _write(state)
+            return state
+        with open(STORE_PATH, encoding="utf-8") as f:
+            return _normalize(json.load(f))
+
+
+def save(state: dict) -> None:
+    with _lock:
+        _write(_normalize(state))
+
+
+def get_categories() -> list:
+    return load()["categories"]
+
+
+def get_products() -> list:
+    return load()["products"]
+
+
+def add_product(product: dict) -> dict:
+    state = load()
+    ids = [p["id"] for p in state["products"]]
+    product["id"] = max(ids, default=0) + 1
+    state["products"].append(product)
+    save(state)
+    return product
+
+
+def update_product(product_id: int, fields: dict):
+    state = load()
+    for p in state["products"]:
+        if p["id"] == product_id:
+            p.update(fields)
+            save(state)
+            return p
+    return None
+
+
+def delete_product(product_id: int) -> bool:
+    state = load()
+    before = len(state["products"])
+    state["products"] = [p for p in state["products"] if p["id"] != product_id]
+    if len(state["products"]) == before:
+        return False
+    save(state)
+    return True
+
+
+def add_category(category: dict) -> dict:
+    state = load()
+    state["categories"].append(category)
+    save(state)
+    return category
+
+
+def update_category(category_id: str, fields: dict):
+    state = load()
+    for c in state["categories"]:
+        if c["id"] == category_id:
+            c.update(fields)
+            save(state)
+            return c
+    return None
+
+
+def delete_category(category_id: str) -> bool:
+    state = load()
+    before = len(state["categories"])
+    state["categories"] = [c for c in state["categories"] if c["id"] != category_id]
+    if len(state["categories"]) == before:
+        return False
+    save(state)
+    return True
+
+
+# ---------------------------------------------------------------- users
+
+
+def get_users() -> list:
+    return load()["users"]
+
+
+def find_user_by_email(email: str):
+    email = email.strip().lower()
+    for u in get_users():
+        if u["email"] == email:
+            return u
+    return None
+
+
+def add_user(user: dict) -> dict:
+    state = load()
+    ids = [u["id"] for u in state["users"]]
+    user["id"] = max(ids, default=0) + 1
+    state["users"].append(user)
+    save(state)
+    return user
+
+
+# ---------------------------------------------------------------- messages
+
+
+def get_messages() -> list:
+    return load()["messages"]
+
+
+def add_message(message: dict) -> dict:
+    state = load()
+    ids = [m["id"] for m in state["messages"]]
+    message["id"] = max(ids, default=0) + 1
+    state["messages"].append(message)
+    save(state)
+    return message

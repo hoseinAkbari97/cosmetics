@@ -1,0 +1,15 @@
+services:
+  glow:
+    build: .
+    ports:
+      # Host port is configurable: APP_PORT=8081 docker compose up
+      - "${APP_PORT:-8080}:8000"
+    environment:
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-admin123}"
+      DATA_DIR: /data
+    volumes:
+      - glow_data:/data
+    restart: unless-stopped
+
+volumes:
+  glow_data:
