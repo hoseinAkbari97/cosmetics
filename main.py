@@ -559,7 +559,7 @@ def admin_page():
     return _spa_index()
 
 
-for _path in ["/shop", "/blog", "/contact", "/login", "/register"]:
+for _path in ["/shop", "/about", "/blog", "/contact", "/login", "/register"]:
     app.add_api_route(_path, _spa_index, methods=["GET"], include_in_schema=False)
 
 

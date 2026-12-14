@@ -6,6 +6,7 @@ import ShopPage from './pages/ShopPage.jsx';
 import ProductPage from './pages/ProductPage.jsx';
 import BlogPage from './pages/BlogPage.jsx';
 import BlogPostPage from './pages/BlogPostPage.jsx';
+import AboutPage from './pages/AboutPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/" element={withLayout(<HomePage />)} />
         <Route path="/shop" element={withLayout(<ShopPage />)} />
         <Route path="/product/:id" element={withLayout(<ProductPage />)} />
+        <Route path="/about" element={withLayout(<AboutPage />)} />
         <Route path="/blog" element={withLayout(<BlogPage />)} />
         <Route path="/blog/:slug" element={withLayout(<BlogPostPage />)} />
         <Route path="/contact" element={withLayout(<ContactPage />)} />

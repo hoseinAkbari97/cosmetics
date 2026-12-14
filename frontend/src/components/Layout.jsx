@@ -119,10 +119,13 @@ function QuickView() {
 }
 
 function Header() {
-  const { lang, setLang, t, cartCount, setCartOpen, user, logout, theme, setTheme } = useShop();
+  const { lang, setLang, t, cartCount, setCartOpen, user, logout, theme, setTheme, categories, products } =
+    useShop();
   const [q, setQ] = useState('');
   const [themeOpen, setThemeOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [productsOpen, setProductsOpen] = useState(false);
+  const [hoverCat, setHoverCat] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -140,6 +143,9 @@ function Header() {
     navigate('/shop' + (q.trim() ? '?q=' + encodeURIComponent(q.trim()) : ''));
   }
 
+  const menuCat = hoverCat || categories[0]?.id || '';
+  const menuProducts = products.filter((p) => p.category === menuCat).slice(0, 5);
+
   return (
     <>
       <div className="topbar">{t.topbar}</div>
@@ -150,8 +156,72 @@ function Header() {
         </Link>
         <nav className="main-nav">
           <Link to="/">{t.navHome}</Link>
-          <Link to="/shop">{t.navShop}</Link>
+          <div
+            className="nav-drop"
+            onMouseEnter={() => {
+              setProductsOpen(true);
+              setHoverCat(categories[0]?.id || '');
+            }}
+            onMouseLeave={() => setProductsOpen(false)}
+          >
+            <Link
+              to="/shop"
+              className="nav-drop-link"
+              onClick={() => setProductsOpen(false)}
+              aria-haspopup="true"
+              aria-expanded={productsOpen}
+            >
+              {t.navShop} <span className="caret">▾</span>
+            </Link>
+            {productsOpen && categories.length > 0 && (
+              <div className="mega">
+                <div className="mega-cats">
+                  <span className="mega-title">{t.menuCats}</span>
+                  {categories.map((c) => (
+                    <Link
+                      key={c.id}
+                      to={'/shop?cat=' + c.id}
+                      className={'mega-cat' + (menuCat === c.id ? ' active' : '')}
+                      onMouseEnter={() => setHoverCat(c.id)}
+                      onClick={() => setProductsOpen(false)}
+                    >
+                      <span>
+                        {c.emoji} {c.name}
+                      </span>
+                      <span className="mega-count">
+                        {products.filter((p) => p.category === c.id).length}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                <div className="mega-products">
+                  {menuProducts.map((p) => (
+                    <Link
+                      key={p.id}
+                      to={'/product/' + p.id}
+                      className="mega-product"
+                      onClick={() => setProductsOpen(false)}
+                    >
+                      <span className="mp-emoji">{p.emoji}</span>
+                      <span className="mp-info">
+                        <strong>{p.name}</strong>
+                        <small>{fmtPrice(p.price, lang)}</small>
+                      </span>
+                    </Link>
+                  ))}
+                  <Link
+                    to={'/shop?cat=' + menuCat}
+                    className="mega-all"
+                    onClick={() => setProductsOpen(false)}
+                  >
+                    {t.all} →
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
           <Link to="/blog">{t.navBlog}</Link>
+          <Link to="/about">{t.navAbout}</Link>
           <Link to="/contact">{t.navContact}</Link>
         </nav>
         <div className="header-actions">
@@ -285,6 +355,7 @@ function Footer() {
       <nav className="footer-nav">
         <Link to="/shop">{t.navShop}</Link>
         <Link to="/blog">{t.navBlog}</Link>
+        <Link to="/about">{t.navAbout}</Link>
         <Link to="/contact">{t.navContact}</Link>
         <Link to="/login">{t.signIn}</Link>
       </nav>
