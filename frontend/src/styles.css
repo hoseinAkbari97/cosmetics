@@ -1593,23 +1593,4 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--rose); }
 
 .font-preview[lang="en"] { font-family: var(--font-en); }
 .font-preview[lang="fa"] { font-family: var(--font-fa); }
-/* tiny walking cat that follows page scroll */
-.cat-walk {
-  position: fixed;
-  width: 56px;
-  height: 56px;
-  pointer-events: none;
-  z-index: 9999;
-  bottom: 16px;
-  right: 16px;
-}
-.cat-walk svg { width: 100%; height: 100%; overflow: visible; }
-.cat-walk .cat-leg-front { animation: cat-walk-front 0.6s ease-in-out infinite alternate; transform-origin: 38px 34px; }
-.cat-walk .cat-leg-back { animation: cat-walk-back 0.6s ease-in-out infinite alternate; transform-origin: 20px 34px; }
-@keyframes cat-walk-front { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
-@keyframes cat-walk-back { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
-.cat-walk .cat-body { animation: cat-bob 0.6s ease-in-out infinite alternate; }
-@keyframes cat-bob { from { transform: translateY(0); } to { transform: translateY(-2px); } }
-@media (prefers-reduced-motion: reduce) {
-  .cat-walk { animation: none; }}
 
