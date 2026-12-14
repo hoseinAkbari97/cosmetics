@@ -1,8 +1,64 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useShop } from '../context/ShopContext.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import MidBanner, { heroLinkTarget } from '../components/MidBanner.jsx';
+
+
+function useDragScroll() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let down = false;
+    let startX = 0;
+    let startScroll = 0;
+    let moved = false;
+    function onDown(e) {
+      down = true;
+      moved = false;
+      startX = e.clientX;
+      startScroll = el.scrollLeft;
+      el.classList.add('dragging');
+    }
+    function onMove(e) {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 6) moved = true;
+      el.scrollLeft = startScroll - dx;
+    }
+    function onUp() {
+      down = false;
+      el.classList.remove('dragging');
+      if (moved) {
+        const stop = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+        el.addEventListener('click', stop, { capture: true, once: true });
+        setTimeout(() => el.removeEventListener('click', stop, { capture: true }), 50);
+      }
+    }
+    function onWheel(e) {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      if (el.scrollWidth <= el.clientWidth) return;
+      const max = el.scrollWidth - el.clientWidth;
+      const atStart = el.scrollLeft <= 0;
+      const atEnd = Math.abs(el.scrollLeft) >= max - 1;
+      if ((e.deltaY > 0 && atEnd) || (e.deltaY < 0 && atStart)) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    }
+    el.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, []);
+  return ref;
+}
 
 export default function HomePage() {
   const { t, categories, products, loading, home, lang } = useShop();
@@ -35,6 +91,8 @@ export default function HomePage() {
     }, intervalMs);
     return () => clearInterval(id);
   }, [heroImages.length, intervalMs, tickReset]);
+
+  const catRowRef = useDragScroll();
 
   const hero = heroImages.length ? heroImages[Math.min(heroIndex, heroImages.length - 1)] : null;
   const heroTarget = heroLinkTarget(hero, products, categories);
@@ -107,7 +165,7 @@ export default function HomePage() {
           <h2>{t.catTitle}</h2>
           <p>{t.catSub}</p>
         </div>
-        <div className="category-tiles-row">
+        <div className="category-tiles-row" ref={catRowRef}>
           {categories.map((c) => (
             <Link key={c.id} className="category-tile" to={'/shop?cat=' + c.id}>
               <span className={'category-tile-media media-' + c.id}>

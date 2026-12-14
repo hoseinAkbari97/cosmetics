@@ -1612,7 +1612,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--rose); }
 .comment-off { opacity: .55; }
 
 /* scrollable category row */
-.category-tiles-row { display: flex; gap: 18px; overflow-x: auto; padding: 6px 4px 16px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.category-tiles-row { display: flex; gap: 18px; overflow-x: auto; padding: 6px 4px 16px; scroll-snap-type: x proximity; scrollbar-width: none; cursor: grab; -webkit-overflow-scrolling: touch; }
+.category-tiles-row::-webkit-scrollbar { display: none; height: 0; }
+.category-tiles-row.dragging { cursor: grabbing; scroll-snap-type: none; }
+.category-tiles-row.dragging * { pointer-events: none; }
 .category-tiles-row .category-tile { flex: 0 0 180px; scroll-snap-align: start; }
 
 /* mid banner + linked images */
