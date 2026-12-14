@@ -48,6 +48,30 @@ USER_SESSIONS: dict = {}
 # ---------------------------------------------------------------- helpers
 
 
+def comments_allowed(product: dict) -> bool:
+    """Return True only if comments are on for site, group, and product."""
+    if product.get("comments_enabled") is False:
+        return False
+    if storage.get_settings().get("comments_enabled") is False:
+        return False
+    for c in storage.get_categories():
+        if c["id"] == product.get("category"):
+            return c.get("comments_enabled", True) is not False
+    return True
+
+
+def _public_comment(cm: dict) -> dict:
+    return {
+        "id": cm["id"],
+        "product_id": cm["product_id"],
+        "author": cm.get("author") or "",
+        "body": cm.get("body") or "",
+        "rating": cm.get("rating"),
+        "enabled": cm.get("enabled", True),
+        "created_at": cm.get("created_at") or "",
+    }
+
+
 def resolve_lang(request: Request) -> str:
     lang = request.query_params.get("lang")
     if lang in ("en", "fa"):
@@ -79,9 +103,15 @@ def localize_product(p: dict, lang: str) -> dict:
         "price": p["price"],
         "old_price": p["old_price"],
         "rating": p["rating"],
-        "emoji": p["emoji"],
+        "emoji": p.get("emoji") or "",
         "badge": p["badge"],
         "media": p.get("media", []),
+        "comments_enabled": comments_allowed(p),
+        "comment_count": sum(
+            1
+            for cm in storage.get_comments()
+            if cm.get("product_id") == p["id"] and cm.get("enabled", True)
+        ),
     }
 
 
@@ -136,15 +166,45 @@ def clean_settings(payload: dict) -> dict:
         hero = [hero]
     if not isinstance(hero, list):
         hero = []
+    def _clean_link_early(item):
+        lt = item.get("link_type")
+        if lt not in ("product", "category", "custom", "page"):
+            return {"link_type": "none", "link_value": ""}
+        return {"link_type": lt, "link_value": str(item.get("link_value") or "")[:500]}
+
     hero_media = []
     for item in hero[:10]:
         if isinstance(item, dict) and item.get("url"):
-            hero_media.append({"type": "image", "url": str(item["url"])[:1000]})
+            hero_media.append({"type": "image", "url": str(item["url"])[:1000], **_clean_link_early(item)})
     try:
         hero_interval = int(payload.get("hero_interval", current.get("hero_interval", 5)))
     except (TypeError, ValueError):
         hero_interval = 5
     hero_interval = max(2, min(60, hero_interval))
+
+    def clean_link(item):
+        lt = item.get("link_type")
+        if lt not in ("product", "category", "custom", "page"):
+            return {"link_type": "none", "link_value": ""}
+        return {"link_type": lt, "link_value": str(item.get("link_value") or "")[:500]}
+
+    def clean_banner_media(raw):
+        if isinstance(raw, dict):
+            raw = [raw]
+        if not isinstance(raw, list):
+            return []
+        out = []
+        for item in raw[:10]:
+            if isinstance(item, dict) and item.get("url"):
+                out.append({"type": "image", "url": str(item["url"])[:1000], **clean_link(item)})
+        return out
+
+    banner_media = clean_banner_media(payload.get("banner_media"))
+    try:
+        banner_interval = int(payload.get("banner_interval", current.get("banner_interval", 5)))
+    except (TypeError, ValueError):
+        banner_interval = 5
+    banner_interval = max(2, min(60, banner_interval))
     raw_features = payload.get("features") if isinstance(payload.get("features"), list) else []
     features = []
     for i in range(3):
@@ -158,6 +218,9 @@ def clean_settings(payload: dict) -> dict:
         font_fa = current.get("font_fa", "default")
     bold = bool(payload.get("bold", current.get("bold", False)))
     italic = bool(payload.get("italic", current.get("italic", False)))
+    comments_enabled = payload.get("comments_enabled")
+    if not isinstance(comments_enabled, bool):
+        comments_enabled = bool(current.get("comments_enabled", True))
     # Hero text is nullable: an empty string means "clear it" and stays empty.
     # Only an absent key keeps the current stored value.
     def hero_text(key, limit):
@@ -170,6 +233,10 @@ def clean_settings(payload: dict) -> dict:
     hero_title_fa = hero_text("hero_title_fa", 200)
     hero_sub_en = hero_text("hero_sub_en", 400)
     hero_sub_fa = hero_text("hero_sub_fa", 400)
+    banner_title_en = hero_text("banner_title_en", 200)
+    banner_title_fa = hero_text("banner_title_fa", 200)
+    banner_sub_en = hero_text("banner_sub_en", 400)
+    banner_sub_fa = hero_text("banner_sub_fa", 400)
     try:
         font_scale = int(payload.get("font_scale", current.get("font_scale", 100)))
     except (TypeError, ValueError):
@@ -188,6 +255,13 @@ def clean_settings(payload: dict) -> dict:
         "hero_title_fa": hero_title_fa,
         "hero_sub_en": hero_sub_en,
         "hero_sub_fa": hero_sub_fa,
+        "comments_enabled": comments_enabled,
+        "banner_media": banner_media,
+        "banner_interval": banner_interval,
+        "banner_title_en": banner_title_en,
+        "banner_title_fa": banner_title_fa,
+        "banner_sub_en": banner_sub_en,
+        "banner_sub_fa": banner_sub_fa,
     }
 
 
@@ -225,9 +299,12 @@ def validate_product(payload: dict) -> dict:
         old_price = _to_float(payload.get("old_price"), "old price")
         if old_price <= 0:
             old_price = None
+    emoji = str(payload.get("emoji") or "").strip()[:8]
     rating = max(0.0, min(5.0, _to_float(payload.get("rating") or 0, "rating")))
-    emoji = (str(payload.get("emoji") or "🧴").strip() or "🧴")[:8]
     badge = str(payload.get("badge") or "").strip() or None
+    comments_enabled = payload.get("comments_enabled")
+    if not isinstance(comments_enabled, bool):
+        comments_enabled = True
     return {
         "category": cat,
         "name": {"en": en_name, "fa": fa_name},
@@ -241,6 +318,7 @@ def validate_product(payload: dict) -> dict:
         "emoji": emoji,
         "badge": badge,
         "media": validate_media(payload.get("media")),
+        "comments_enabled": comments_enabled,
     }
 
 
@@ -251,8 +329,17 @@ def validate_category(payload: dict) -> dict:
     fa = str(payload.get("fa", "")).strip()
     if not en or not fa:
         raise HTTPException(status_code=400, detail="English and Persian names are required")
-    emoji = (str(payload.get("emoji") or "✨").strip() or "✨")[:8]
-    return {"en": en, "fa": fa, "emoji": emoji, "media": validate_media(payload.get("media"))}
+    emoji = str(payload.get("emoji") or "").strip()[:8]
+    comments_enabled = payload.get("comments_enabled")
+    if not isinstance(comments_enabled, bool):
+        comments_enabled = True
+    return {
+        "en": en,
+        "fa": fa,
+        "emoji": emoji,
+        "media": validate_media(payload.get("media")),
+        "comments_enabled": comments_enabled,
+    }
 
 
 def slugify(text: str) -> str:
@@ -345,7 +432,7 @@ def get_categories(request: Request) -> list:
         {
             "id": c["id"],
             "name": c[lang],
-            "emoji": c.get("emoji", "✨"),
+            "emoji": c.get("emoji") or "",
             "media": c.get("media", []),
         }
         for c in storage.get_categories()
@@ -537,6 +624,13 @@ def get_home(request: Request):
         "hero_title_fa": settings.get("hero_title_fa", ""),
         "hero_sub_en": settings.get("hero_sub_en", ""),
         "hero_sub_fa": settings.get("hero_sub_fa", ""),
+        "comments_enabled": bool(settings.get("comments_enabled", True)),
+        "banner_media": settings.get("banner_media") or [],
+        "banner_interval": settings.get("banner_interval", 5),
+        "banner_title_en": settings.get("banner_title_en", ""),
+        "banner_title_fa": settings.get("banner_title_fa", ""),
+        "banner_sub_en": settings.get("banner_sub_en", ""),
+        "banner_sub_fa": settings.get("banner_sub_fa", ""),
     }
 
 
@@ -713,6 +807,7 @@ def admin_stats(request: Request) -> dict:
         "average_price": round(avg),
         "users": len(storage.get_users()),
         "messages": len(storage.get_messages()),
+        "comments": len(storage.get_comments()),
     }
 
 
@@ -720,6 +815,104 @@ def admin_stats(request: Request) -> dict:
 def admin_messages(request: Request) -> list:
     require_admin(request)
     return list(reversed(storage.get_messages()))
+
+
+@app.get("/api/products/{product_id}/comments")
+def get_product_comments(product_id: int, request: Request) -> dict:
+    product = None
+    for p in storage.get_products():
+        if p["id"] == product_id:
+            product = p
+            break
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    allowed = comments_allowed(product)
+    comments = []
+    if allowed:
+        items = [
+            cm
+            for cm in storage.get_comments()
+            if cm.get("product_id") == product_id and cm.get("enabled", True)
+        ]
+        items.sort(key=lambda cm: cm.get("id", 0), reverse=True)
+        comments = [_public_comment(cm) for cm in items]
+    return {"enabled": allowed, "comments": comments}
+
+
+@app.post("/api/products/{product_id}/comments")
+def create_product_comment(product_id: int, request: Request, payload: dict = Body(...)):
+    user = _current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Please sign in to comment")
+    product = None
+    for p in storage.get_products():
+        if p["id"] == product_id:
+            product = p
+            break
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    if not comments_allowed(product):
+        raise HTTPException(status_code=403, detail="Comments are disabled for this product")
+    body = str(payload.get("body", "")).strip()
+    if len(body) < 3:
+        raise HTTPException(status_code=400, detail="Please write a comment")
+    rating = None
+    raw_rating = payload.get("rating")
+    if raw_rating not in (None, ""):
+        try:
+            rating = max(1, min(5, int(raw_rating)))
+        except (TypeError, ValueError):
+            rating = None
+    comment = storage.add_comment(
+        {
+            "product_id": product_id,
+            "user_id": user["id"],
+            "author": _display_name(user),
+            "body": body[:1000],
+            "rating": rating,
+            "enabled": True,
+            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+    )
+    return {"ok": True, "comment": _public_comment(comment)}
+
+
+@app.get("/api/admin/comments")
+def admin_comments(request: Request) -> list:
+    require_admin(request)
+    products = {p["id"]: p for p in storage.get_products()}
+    cats = {c["id"]: c for c in storage.get_categories()}
+    out = []
+    for cm in sorted(storage.get_comments(), key=lambda x: x.get("id", 0), reverse=True):
+        item = _public_comment(cm)
+        item["user_id"] = cm.get("user_id")
+        prod = products.get(cm.get("product_id"))
+        item["product_name_en"] = prod["name"]["en"] if prod else ""
+        item["product_name_fa"] = prod["name"]["fa"] if prod else ""
+        item["category"] = prod["category"] if prod else ""
+        item["category_name_en"] = cats[prod["category"]]["en"] if prod and prod["category"] in cats else ""
+        out.append(item)
+    return out
+
+
+@app.put("/api/admin/comments/{comment_id}")
+def admin_update_comment(comment_id: int, request: Request, payload: dict = Body(...)):
+    require_admin(request)
+    fields = {}
+    if "enabled" in payload:
+        fields["enabled"] = bool(payload["enabled"])
+    updated = storage.update_comment(comment_id, fields)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    return _public_comment(updated)
+
+
+@app.delete("/api/admin/comments/{comment_id}")
+def admin_delete_comment(comment_id: int, request: Request):
+    require_admin(request)
+    if not storage.delete_comment(comment_id):
+        raise HTTPException(status_code=404, detail="Comment not found")
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------- frontend

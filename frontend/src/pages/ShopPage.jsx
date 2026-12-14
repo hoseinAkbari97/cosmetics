@@ -102,7 +102,7 @@ export default function ShopPage() {
                   onChange={() => setActiveCat(c.id)}
                 />
                 <span>
-                  {c.emoji} {c.name}
+                  {c.emoji ? c.emoji + ' ' : ''}{c.name}
                 </span>
                 <span className="filter-count">
                   {products.filter((p) => p.category === c.id).length}

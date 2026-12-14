@@ -21,7 +21,7 @@ function CartDrawer() {
           {cartEntries.length === 0 && <p style={{ color: 'var(--muted)' }}>{t.cartEmpty}</p>}
           {cartEntries.map(({ product, qty }) => (
             <div className="cart-item" key={product.id}>
-              <span className="ci-emoji">{product.emoji}</span>
+              {product.emoji && <span className="ci-emoji">{product.emoji}</span>}
               <div className="ci-info">
                 <div className="ci-name">{product.name}</div>
                 <div className="ci-price">{fmtPrice(product.price * qty, lang)}</div>
@@ -95,7 +95,7 @@ function QuickView() {
                   onError={() => setBroken((b) => ({ ...b, [qvVideo.url]: true }))}
                 />
               ) : (
-                <span className="qv-emoji">{qv.emoji}</span>
+                <span className="qv-emoji">{qv.emoji || ''}</span>
               )}
             </div>
             <div className="qv-info">
@@ -204,7 +204,7 @@ function Header() {
                       onClick={() => setProductsOpen(false)}
                     >
                       <span>
-                        {c.emoji} {c.name}
+                        {c.emoji ? c.emoji + ' ' : ''}{c.name}
                       </span>
                       <span className="mega-count">
                         {products.filter((p) => p.category === c.id).length}
@@ -220,7 +220,7 @@ function Header() {
                       className="mega-product"
                       onClick={() => setProductsOpen(false)}
                     >
-                      <span className="mp-emoji">{p.emoji}</span>
+                      {p.emoji && <span className="mp-emoji">{p.emoji}</span>}
                       <span className="mp-info">
                         <strong>{p.name}</strong>
                         <small>{fmtPrice(p.price, lang)}</small>

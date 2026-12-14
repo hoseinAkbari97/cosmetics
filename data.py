@@ -314,6 +314,13 @@ DEFAULT_SETTINGS = {
     "hero_title_fa": '',
     "hero_sub_en": '',
     "hero_sub_fa": '',
+    "comments_enabled": True,
+    "banner_media": [],
+    "banner_interval": 5,
+    "banner_title_en": '',
+    "banner_title_fa": '',
+    "banner_sub_en": '',
+    "banner_sub_fa": '',
     "features": [
         {
             "emoji": "🚚",

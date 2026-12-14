@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useShop } from '../context/ShopContext.jsx';
 import ProductCard from '../components/ProductCard.jsx';
+import MidBanner, { heroLinkTarget } from '../components/MidBanner.jsx';
 
 export default function HomePage() {
   const { t, categories, products, loading, home, lang } = useShop();
@@ -36,6 +37,8 @@ export default function HomePage() {
   }, [heroImages.length, intervalMs, tickReset]);
 
   const hero = heroImages.length ? heroImages[Math.min(heroIndex, heroImages.length - 1)] : null;
+  const heroTarget = heroLinkTarget(hero, products, categories);
+  const heroExternal = heroTarget && /^https?:\/\//.test(heroTarget);
   const features = home?.features?.length
     ? home.features
     : [
@@ -49,11 +52,18 @@ export default function HomePage() {
       <section className={'hero' + (hero ? ' hero-bg' : '')}>
         {hero && (
           <div
-            className="hero-bg-img"
+            className={'hero-bg-img' + (heroTarget ? ' linked' : '')}
             key={heroIndex}
             style={{ backgroundImage: 'url(' + hero.url + ')' }}
             aria-hidden="true"
           />
+        )}
+        {heroTarget && (
+          heroExternal ? (
+            <a className="hero-img-link" href={heroTarget} target="_blank" rel="noreferrer" aria-label="Open link" />
+          ) : (
+            <Link className="hero-img-link" to={heroTarget} aria-label="Open link" />
+          )
         )}
         {hero && <div className="hero-overlay" aria-hidden="true" />}
         <div className="hero-inner">
@@ -97,14 +107,14 @@ export default function HomePage() {
           <h2>{t.catTitle}</h2>
           <p>{t.catSub}</p>
         </div>
-        <div className="category-tiles">
+        <div className="category-tiles-row">
           {categories.map((c) => (
             <Link key={c.id} className="category-tile" to={'/shop?cat=' + c.id}>
               <span className={'category-tile-media media-' + c.id}>
                 {c.media?.length ? (
                   <img src={c.media[0].url} alt={c.name} loading="lazy" />
                 ) : (
-                  <span className="category-tile-emoji">{c.emoji}</span>
+                  <span className="category-tile-emoji">{c.emoji || ''}</span>
                 )}
               </span>
               <span className="category-tile-name">{c.name}</span>
@@ -112,6 +122,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <MidBanner home={home} lang={lang} t={t} />
 
       <section className="page">
         <div className="section-head">

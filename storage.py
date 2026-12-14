@@ -1,4 +1,4 @@
-"""JSON-backed storage for categories, products, users, and messages."""
+"""JSON-backed storage for categories, products, users, messages, and comments."""
 
 import copy
 import json
@@ -34,6 +34,7 @@ def _seed() -> dict:
         ],
         "users": [],
         "messages": [],
+        "comments": [],
         "settings": copy.deepcopy(DEFAULT_SETTINGS),
     }
 
@@ -69,6 +70,7 @@ def _normalize(state: dict) -> dict:
     """Fill fields that older store files may not have."""
     state.setdefault("users", [])
     state.setdefault("messages", [])
+    state.setdefault("comments", [])
     settings = state.get("settings")
     if not isinstance(settings, dict):
         settings = copy.deepcopy(DEFAULT_SETTINGS)
@@ -89,8 +91,19 @@ def _normalize(state: dict) -> dict:
     settings.setdefault("font_scale", 100)
     settings.setdefault("bold", False)
     settings.setdefault("italic", False)
+    settings.setdefault("comments_enabled", True)
+    banner = settings.get("banner_media")
+    if isinstance(banner, dict):
+        banner = [banner]
+    if not isinstance(banner, list):
+        banner = []
+    settings["banner_media"] = [m for m in banner if isinstance(m, dict) and m.get("url")]
+    try:
+        settings["banner_interval"] = max(2, min(60, int(settings.get("banner_interval", 5))))
+    except (TypeError, ValueError):
+        settings["banner_interval"] = 5
     # Hero text is nullable: missing/None becomes empty, empty stays empty.
-    for key in ("hero_title_en", "hero_title_fa", "hero_sub_en", "hero_sub_fa"):
+    for key in ("hero_title_en", "hero_title_fa", "hero_sub_en", "hero_sub_fa", "banner_title_en", "banner_title_fa", "banner_sub_en", "banner_sub_fa"):
         if settings.get(key) is None:
             settings[key] = ""
         else:
@@ -116,10 +129,17 @@ def _normalize(state: dict) -> dict:
     settings["features"] = merged
     state["settings"] = settings
     for c in state.get("categories", []):
-        c.setdefault("emoji", "✨")
+        c.setdefault("emoji", "")
+        c["emoji"] = "" if c.get("emoji") is None else str(c["emoji"])
         c.setdefault("media", [])
+        c.setdefault("comments_enabled", True)
     for p in state.get("products", []):
         p.setdefault("media", [])
+        p.setdefault("emoji", "")
+        p["emoji"] = "" if p.get("emoji") is None else str(p["emoji"])
+        p.setdefault("comments_enabled", True)
+    for cm in state.get("comments", []):
+        cm.setdefault("enabled", True)
     _drop_missing_uploads(state)
     return state
 
@@ -178,6 +198,7 @@ def delete_product(product_id: int) -> bool:
     state = load()
     before = len(state["products"])
     state["products"] = [p for p in state["products"] if p["id"] != product_id]
+    state["comments"] = [m for m in state["comments"] if m.get("product_id") != product_id]
     if len(state["products"]) == before:
         return False
     save(state)
@@ -267,3 +288,39 @@ def add_message(message: dict) -> dict:
     state["messages"].append(message)
     save(state)
     return message
+
+
+# ---------------------------------------------------------------- comments
+
+
+def get_comments() -> list:
+    return load()["comments"]
+
+
+def add_comment(comment: dict) -> dict:
+    state = load()
+    ids = [m["id"] for m in state["comments"]]
+    comment["id"] = max(ids, default=0) + 1
+    state["comments"].append(comment)
+    save(state)
+    return comment
+
+
+def update_comment(comment_id: int, fields: dict):
+    state = load()
+    for cm in state["comments"]:
+        if cm["id"] == comment_id:
+            cm.update(fields)
+            save(state)
+            return cm
+    return None
+
+
+def delete_comment(comment_id: int) -> bool:
+    state = load()
+    before = len(state["comments"])
+    state["comments"] = [m for m in state["comments"] if m["id"] != comment_id]
+    if len(state["comments"]) == before:
+        return False
+    save(state)
+    return True

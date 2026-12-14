@@ -35,7 +35,7 @@ export default function ProductCard({ product: p }) {
             onError={() => setFailed((f) => ({ ...f, [video.url]: true }))}
           />
         ) : (
-          <span className="card-emoji">{p.emoji}</span>
+          <span className="card-emoji">{p.emoji || ''}</span>
         )}
         {p.badge && <span className="badge">{p.badge}</span>}
         <button

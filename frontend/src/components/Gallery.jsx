@@ -14,7 +14,7 @@ export default function Gallery({ media = [], emoji, category, className = '' })
   if (!usable.length) {
     return (
       <div className={'gallery-empty media-' + category + ' ' + className}>
-        <span className="gallery-emoji">{emoji}</span>
+        {emoji ? <span className="gallery-emoji">{emoji}</span> : null}
       </div>
     );
   }

@@ -4,6 +4,7 @@ import { api, fmtPrice, stars } from '../api.js';
 import { useShop } from '../context/ShopContext.jsx';
 import Gallery from '../components/Gallery.jsx';
 import ProductCard from '../components/ProductCard.jsx';
+import Comments from '../components/Comments.jsx';
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -96,6 +97,8 @@ export default function ProductPage() {
           </div>
         </div>
       </div>
+
+      <Comments product={product} />
 
       {related.length > 0 && (
         <section className="related">

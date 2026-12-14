@@ -15,12 +15,13 @@ const EMPTY_PRODUCT = {
   price: '',
   oldPrice: '',
   rating: '4.5',
-  emoji: '🧴',
+  emoji: '',
   badge: '',
   media: [],
+  commentsEnabled: true,
 };
 
-const EMPTY_CATEGORY = { id: null, en: '', fa: '', emoji: '✨', media: [] };
+const EMPTY_CATEGORY = { id: null, en: '', fa: '', emoji: '', media: [], commentsEnabled: true };
 
 function LangSwitch() {
   const { lang, setLang } = useShop();
@@ -164,7 +165,7 @@ function ImagePick({ value, onChange, a }) {
   );
 }
 
-function MultiImagePick({ value = [], onChange, a }) {
+function MultiImagePick({ value = [], onChange, a, products = [], categories = [] }) {
   const [url, setUrl] = useState('');
   const [drag, setDrag] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -180,7 +181,7 @@ function MultiImagePick({ value = [], onChange, a }) {
       const added = [];
       for (const f of files) {
         const item = await uploadMedia(f);
-        added.push({ type: 'image', url: item.url });
+        added.push({ type: 'image', url: item.url, link_type: 'none', link_value: '' });
       }
       onChange([...value, ...added]);
     } catch (err) {
@@ -190,18 +191,52 @@ function MultiImagePick({ value = [], onChange, a }) {
     }
   }
 
+  function patch(i2, patchObj) {
+    onChange(value.map((m, k) => (k === i2 ? { ...m, ...patchObj } : m)));
+  }
+
   return (
     <div className="image-pick">
       {value.length > 0 && (
         <div className="image-grid">
           {value.map((m, i) => (
-            <div className="image-grid-item" key={m.url + i}>
+            <div className="image-grid-item linked-item" key={m.url + i}>
               <img src={m.url} alt="" />
-              <button
-                type="button"
-                className="icon-btn danger"
-                onClick={() => onChange(value.filter((_, j) => j !== i))}
-              >
+              <div className="link-row">
+                <select value={m.link_type || 'none'} onChange={(e) => patch(i, { link_type: e.target.value, link_value: '' })}>
+                  <option value="none">{a.linkNone}</option>
+                  <option value="product">{a.linkProduct}</option>
+                  <option value="category">{a.linkCategory}</option>
+                  <option value="page">{a.linkPage}</option>
+                  <option value="custom">{a.linkCustom}</option>
+                </select>
+                {m.link_type === 'product' && (
+                  <select value={m.link_value || ''} onChange={(e) => patch(i, { link_value: e.target.value })}>
+                    <option value="">—</option>
+                    {products.map((pr) => <option key={pr.id} value={String(pr.id)}>{pr.name.en}</option>)}
+                  </select>
+                )}
+                {m.link_type === 'category' && (
+                  <select value={m.link_value || ''} onChange={(e) => patch(i, { link_value: e.target.value })}>
+                    <option value="">—</option>
+                    {categories.map((ct) => <option key={ct.id} value={ct.id}>{ct.en}</option>)}
+                  </select>
+                )}
+                {m.link_type === 'page' && (
+                  <select value={m.link_value || ''} onChange={(e) => patch(i, { link_value: e.target.value })}>
+                    <option value="">—</option>
+                    <option value="/shop">/shop</option>
+                    <option value="/blog">/blog</option>
+                    <option value="/contact">/contact</option>
+                    <option value="/about">/about</option>
+                    <option value="/">/</option>
+                  </select>
+                )}
+                {m.link_type === 'custom' && (
+                  <input value={m.link_value || ''} onChange={(e) => patch(i, { link_value: e.target.value })} placeholder="https://..." />
+                )}
+              </div>
+              <button type="button" className="icon-btn danger" onClick={() => onChange(value.filter((_, k) => k !== i))}>
                 {a.remove}
               </button>
             </div>
@@ -210,55 +245,22 @@ function MultiImagePick({ value = [], onChange, a }) {
       )}
       <div
         className={'drop-zone' + (drag ? ' drag' : '') + (uploading ? ' busy' : '')}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDrag(true);
-        }}
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDrag(false);
-          uploadFiles(e.dataTransfer.files);
-        }}
-        onClick={() => {
-          if (!uploading) inputRef.current?.click();
-        }}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); uploadFiles(e.dataTransfer.files); }}
+        onClick={() => { if (!uploading) inputRef.current?.click(); }}
       >
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={(e) => {
-            uploadFiles(e.target.files);
-            e.target.value = '';
-          }}
-        />
+        <input ref={inputRef} type="file" accept="image/*" multiple onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
         <span className="drop-icon">🖼️</span>
         <strong>{uploading ? a.uploading : a.dropHint}</strong>
-        <button
-          type="button"
-          className="btn-ghost drop-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (!uploading) inputRef.current?.click();
-          }}
-        >
+        <button type="button" className="btn-ghost drop-btn" onClick={(e) => { e.stopPropagation(); if (!uploading) inputRef.current?.click(); }}>
           {a.chooseFiles}
         </button>
       </div>
       {error && <p className="error">{error}</p>}
       <div className="media-add-row">
         <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => {
-            if (!url.trim()) return;
-            onChange([...value, { type: 'image', url: url.trim() }]);
-            setUrl('');
-          }}
-        >
+        <button type="button" className="btn-primary" onClick={() => { if (!url.trim()) return; onChange([...value, { type: 'image', url: url.trim(), link_type: 'none', link_value: '' }]); setUrl(''); }}>
           {a.add}
         </button>
       </div>
@@ -380,6 +382,7 @@ export default function AdminPage() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [comments, setComments] = useState([]);
   const [homeSettings, setHomeSettings] = useState(null);
   const [stats, setStats] = useState(null);
   const [productModal, setProductModal] = useState(false);
@@ -415,18 +418,20 @@ export default function AdminPage() {
 
   async function loadAll() {
     try {
-      const [prods, cats, st, msgs, cfg] = await Promise.all([
+      const [prods, cats, st, msgs, cfg, cms] = await Promise.all([
         api('/api/admin/products'),
         api('/api/admin/categories'),
         api('/api/admin/stats'),
         api('/api/admin/messages'),
         api('/api/admin/settings'),
+        api('/api/admin/comments'),
       ]);
       setProducts(prods);
       setCategories(cats);
       setStats(st);
       setMessages(msgs);
       setHomeSettings(cfg);
+      setComments(cms);
     } catch (err) {
       showToast(err.message);
     }
@@ -478,9 +483,10 @@ export default function AdminPage() {
       price: String(p.price),
       oldPrice: p.old_price ? String(p.old_price) : '',
       rating: String(p.rating),
-      emoji: p.emoji,
+      emoji: p.emoji || '',
       badge: p.badge || '',
       media: p.media || [],
+      commentsEnabled: p.comments_enabled !== false,
     });
     setFormError('');
     setProductModal(true);
@@ -503,6 +509,7 @@ export default function AdminPage() {
       emoji: productForm.emoji,
       badge: productForm.badge || null,
       media: productForm.media,
+      comments_enabled: productForm.commentsEnabled,
     };
     try {
       if (productForm.id) {
@@ -546,8 +553,9 @@ export default function AdminPage() {
       id: c.id,
       en: c.en,
       fa: c.fa,
-      emoji: c.emoji || '✨',
+      emoji: c.emoji || '',
       media: c.media || [],
+      commentsEnabled: c.comments_enabled !== false,
     });
     setFormError('');
     setCategoryModal(true);
@@ -565,6 +573,7 @@ export default function AdminPage() {
       fa: categoryForm.fa,
       emoji: categoryForm.emoji,
       media: categoryForm.media,
+      comments_enabled: categoryForm.commentsEnabled,
     };
     try {
       if (categoryForm.id) {
@@ -595,6 +604,22 @@ export default function AdminPage() {
     } catch (err) {
       showToast(err.message);
     }
+  }
+
+  async function toggleComment(c) {
+    try {
+      await api('/api/admin/comments/' + c.id, { method: 'PUT', body: JSON.stringify({ enabled: !c.enabled }) });
+      await loadAll();
+    } catch (err) { showToast(err.message); }
+  }
+
+  async function deleteComment(c) {
+    if (!window.confirm(a.confirmComment)) return;
+    try {
+      await api('/api/admin/comments/' + c.id, { method: 'DELETE' });
+      await loadAll();
+      showToast(a.delete);
+    } catch (err) { showToast(err.message); }
   }
 
   useEffect(() => {
@@ -689,6 +714,9 @@ export default function AdminPage() {
           <button className={'nav-item' + (tab === 'messages' ? ' active' : '')} onClick={() => setTab('messages')}>
             ✉️ {a.messages}
           </button>
+          <button className={'nav-item' + (tab === 'comments' ? ' active' : '')} onClick={() => setTab('comments')}>
+            💬 {a.comments}
+          </button>
           <button className={'nav-item' + (tab === 'settings' ? ' active' : '')} onClick={() => setTab('settings')}>
             🖼️ {a.homePage}
           </button>
@@ -722,6 +750,10 @@ export default function AdminPage() {
               <div className="stat">
                 <span>{stats?.messages ?? '—'}</span>
                 <label>{a.statMessages}</label>
+              </div>
+              <div className="stat">
+                <span>{stats?.comments ?? '—'}</span>
+                <label>{a.statComments}</label>
               </div>
               <div className="stat">
                 <span>{stats ? fmtPrice(stats.average_price, lang) : '—'}</span>
@@ -919,6 +951,10 @@ export default function AdminPage() {
                   </label>
                 </div>
               </div>
+              <label className="filter-check">
+                <input type="checkbox" checked={homeSettings.comments_enabled !== false} onChange={(e) => setHomeSettings((cur) => ({ ...cur, comments_enabled: e.target.checked }))} />
+                <span>{a.commentsEnabledSite}</span>
+              </label>
               <div className="font-preview" lang="en">
                 {a.fontPreview}
               </div>
@@ -966,6 +1002,8 @@ export default function AdminPage() {
                 value={homeSettings.hero_media || []}
                 onChange={(list) => setHomeSettings((cur) => ({ ...cur, hero_media: list }))}
                 a={a}
+                products={products}
+                categories={categories}
               />
               <label>
                 {a.heroInterval} — {homeSettings.hero_interval || 5}
@@ -979,6 +1017,32 @@ export default function AdminPage() {
                     setHomeSettings((cur) => ({ ...cur, hero_interval: Number(e.target.value) }))
                   }
                 />
+              </label>
+            </div>
+
+            <div className="admin-card">
+              <h2>{a.bannerTitle}</h2>
+              <p className="muted">{a.bannerHint}</p>
+              <label className="hero-text-field">
+                {a.heroTitleEn}
+                <input value={homeSettings.banner_title_en || ''} onChange={(e) => setHomeSettings((cur) => ({ ...cur, banner_title_en: e.target.value }))} />
+              </label>
+              <label className="hero-text-field">
+                {a.heroTitleFa}
+                <input dir="rtl" value={homeSettings.banner_title_fa || ''} onChange={(e) => setHomeSettings((cur) => ({ ...cur, banner_title_fa: e.target.value }))} />
+              </label>
+              <label className="hero-text-field">
+                {a.heroSubEn}
+                <textarea rows="2" value={homeSettings.banner_sub_en || ''} onChange={(e) => setHomeSettings((cur) => ({ ...cur, banner_sub_en: e.target.value }))} />
+              </label>
+              <label className="hero-text-field">
+                {a.heroSubFa}
+                <textarea dir="rtl" rows="2" value={homeSettings.banner_sub_fa || ''} onChange={(e) => setHomeSettings((cur) => ({ ...cur, banner_sub_fa: e.target.value }))} />
+              </label>
+              <MultiImagePick value={homeSettings.banner_media || []} onChange={(list) => setHomeSettings((cur) => ({ ...cur, banner_media: list }))} a={a} products={products} categories={categories} />
+              <label>
+                {a.bannerInterval} — {homeSettings.banner_interval || 5}
+                <input type="range" min="2" max="30" step="1" value={homeSettings.banner_interval || 5} onChange={(e) => setHomeSettings((cur) => ({ ...cur, banner_interval: Number(e.target.value) }))} />
               </label>
             </div>
 
@@ -1065,6 +1129,34 @@ export default function AdminPage() {
                       <td>{m.email}</td>
                       <td>{m.message}</td>
                       <td className="muted-small">{m.created_at}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        {tab === 'comments' && (
+          <>
+            <h1>{a.comments}</h1>
+            <p className="muted">{a.commentsSub}</p>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>{a.name}</th><th>{a.category}</th><th>{a.message}</th><th>{a.commentEnabled}</th><th>{a.actions}</th></tr>
+                </thead>
+                <tbody>
+                  {comments.length === 0 && (<tr><td colSpan="5" className="muted">{a.noComments}</td></tr>)}
+                  {comments.map((c) => (
+                    <tr key={c.id} className={c.enabled ? '' : 'comment-off'}>
+                      <td>{c.author}</td>
+                      <td>{lang === 'fa' ? (c.product_name_fa || c.product_name_en) : c.product_name_en}<div className="muted-small">{c.category_name_en || c.category}</div></td>
+                      <td>{c.body}{c.rating ? <div className="muted-small">★ {c.rating}</div> : null}</td>
+                      <td>{c.enabled ? a.enable : a.disable}</td>
+                      <td className="actions">
+                        <button className="icon-btn" onClick={() => toggleComment(c)}>{c.enabled ? a.disable : a.enable}</button>
+                        <button className="icon-btn danger" onClick={() => deleteComment(c)}>{a.delete}</button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1164,6 +1256,10 @@ export default function AdminPage() {
                   <option value="Sale">{a.sale}</option>
                 </select>
               </label>
+              <label className="filter-check">
+                <input type="checkbox" checked={productForm.commentsEnabled !== false} onChange={(e) => setProductField('commentsEnabled', e.target.checked)} />
+                <span>{a.commentsEnabledProduct}</span>
+              </label>
               <label>
                 {a.mediaLabel}
                 <MediaEditor media={productForm.media} onChange={(m) => setProductField('media', m)} a={a} />
@@ -1206,6 +1302,10 @@ export default function AdminPage() {
               <label>
                 {a.emoji}
                 <input value={categoryForm.emoji} onChange={(e) => setCategoryField('emoji', e.target.value)} />
+              </label>
+              <label className="filter-check">
+                <input type="checkbox" checked={categoryForm.commentsEnabled !== false} onChange={(e) => setCategoryField('commentsEnabled', e.target.checked)} />
+                <span>{a.commentsEnabledCategory}</span>
               </label>
               <label>
                 {a.mediaLabel}
