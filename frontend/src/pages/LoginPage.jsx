@@ -4,7 +4,7 @@ import { useShop } from '../context/ShopContext.jsx';
 
 export default function LoginPage() {
   const { t, user, login } = useShop();
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export default function LoginPage() {
     setError('');
     setBusy(true);
     try {
-      await login(email, password);
+      await login(phone, password);
       navigate('/');
     } catch (err) {
       setError(err.message);
@@ -37,11 +37,14 @@ export default function LoginPage() {
         <h1>{t.loginTitle}</h1>
         <p className="muted">{t.loginSub}</p>
         <label>
-          {t.emailLabel}
+          {t.phoneLabel}
           <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            type="tel"
+            inputMode="tel"
+            dir="ltr"
+            placeholder={t.phonePh}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
             required
             autoFocus
           />

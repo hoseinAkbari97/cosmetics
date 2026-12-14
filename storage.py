@@ -209,6 +209,13 @@ def get_users() -> list:
     return load()["users"]
 
 
+def find_user_by_phone(phone: str):
+    for u in get_users():
+        if u.get("phone") == phone:
+            return u
+    return None
+
+
 def find_user_by_email(email: str):
     email = email.strip().lower()
     for u in get_users():

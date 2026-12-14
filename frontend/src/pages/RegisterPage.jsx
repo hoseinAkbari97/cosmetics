@@ -4,9 +4,12 @@ import { useShop } from '../context/ShopContext.jsx';
 
 export default function RegisterPage() {
   const { t, user, register } = useShop();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
@@ -20,7 +23,14 @@ export default function RegisterPage() {
     setError('');
     setBusy(true);
     try {
-      await register(name, email, password);
+      await register({
+        phone,
+        password,
+        email,
+        first_name: firstName,
+        last_name: lastName,
+        username,
+      });
       navigate('/');
     } catch (err) {
       setError(err.message);
@@ -28,6 +38,8 @@ export default function RegisterPage() {
       setBusy(false);
     }
   }
+
+  const optional = '(' + t.optionalLabel + ')';
 
   return (
     <div className="auth-wrap">
@@ -38,12 +50,17 @@ export default function RegisterPage() {
         <h1>{t.registerTitle}</h1>
         <p className="muted">{t.registerSub}</p>
         <label>
-          {t.nameLabel}
-          <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
-        </label>
-        <label>
-          {t.emailLabel}
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          {t.phoneLabel}
+          <input
+            type="tel"
+            inputMode="tel"
+            dir="ltr"
+            placeholder={t.phonePh}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            required
+            autoFocus
+          />
         </label>
         <label>
           {t.passwordLabel}
@@ -54,6 +71,22 @@ export default function RegisterPage() {
             required
             minLength={6}
           />
+        </label>
+        <label>
+          {t.emailLabel} {optional}
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label>
+          {t.firstNameLabel} {optional}
+          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+        </label>
+        <label>
+          {t.lastNameLabel} {optional}
+          <input value={lastName} onChange={(e) => setLastName(e.target.value)} />
+        </label>
+        <label>
+          {t.usernameLabel} {optional}
+          <input value={username} onChange={(e) => setUsername(e.target.value)} />
         </label>
         {error && <p className="error">{error}</p>}
         <button className="btn btn-primary" disabled={busy}>

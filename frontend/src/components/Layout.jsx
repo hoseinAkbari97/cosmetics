@@ -328,7 +328,7 @@ function Header() {
               </button>
               {accountOpen && (
                 <div className="theme-menu account-menu">
-                  <div className="account-email">{user.email}</div>
+                  <div className="account-email">{user.email || user.phone}</div>
                   <button
                     type="button"
                     className="theme-option"

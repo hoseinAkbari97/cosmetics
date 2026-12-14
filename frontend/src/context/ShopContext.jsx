@@ -144,19 +144,19 @@ export function ShopProvider({ children }) {
     setWishlist((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
   }
 
-  async function login(email, password) {
+  async function login(phone, password) {
     const res = await api('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ phone, password }),
     });
     setUser(res.user);
     return res;
   }
 
-  async function register(name, email, password) {
+  async function register(data) {
     const res = await api('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify(data),
     });
     setUser(res.user);
     return res;

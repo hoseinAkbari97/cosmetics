@@ -28,6 +28,7 @@ VIDEO_EXT = {".mp4", ".webm", ".mov", ".m4v", ".ogv"}
 SESSION_TTL = 12 * 3600
 USER_SESSION_TTL = 7 * 24 * 3600
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+PHONE_RE = re.compile(r"^09\d{9}$")
 
 app = FastAPI(title="Glow Beauty API")
 
@@ -223,8 +224,33 @@ def slugify(text: str) -> str:
     return slug or "category"
 
 
+def normalize_phone(raw) -> str:
+    digits = re.sub(r"\D", "", str(raw or ""))
+    if digits.startswith("0098"):
+        digits = "0" + digits[4:]
+    elif digits.startswith("98") and len(digits) == 12:
+        digits = "0" + digits[2:]
+    elif digits.startswith("9") and len(digits) == 10:
+        digits = "0" + digits
+    return digits
+
+
+def _display_name(user: dict) -> str:
+    parts = [user.get("first_name", "").strip(), user.get("last_name", "").strip()]
+    full = " ".join(p for p in parts if p)
+    return full or user.get("username", "").strip() or user.get("phone", "")
+
+
 def _public_user(user: dict) -> dict:
-    return {"id": user["id"], "name": user["name"], "email": user["email"]}
+    return {
+        "id": user["id"],
+        "name": _display_name(user),
+        "phone": user.get("phone", ""),
+        "email": user.get("email", ""),
+        "username": user.get("username", ""),
+        "first_name": user.get("first_name", ""),
+        "last_name": user.get("last_name", ""),
+    }
 
 
 def _hash_password(password: str, salt_hex: str) -> str:
@@ -371,21 +397,27 @@ def contact(payload: dict = Body(...)):
 
 @app.post("/api/auth/register")
 def auth_register(payload: dict = Body(...)):
-    name = str(payload.get("name", "")).strip()
-    email = str(payload.get("email", "")).strip().lower()
+    phone = normalize_phone(payload.get("phone", ""))
     password = str(payload.get("password", ""))
-    if len(name) < 2:
-        raise HTTPException(status_code=400, detail="Name is too short")
-    if not EMAIL_RE.match(email):
-        raise HTTPException(status_code=400, detail="Invalid email")
+    email = str(payload.get("email", "") or "").strip().lower()
+    first_name = str(payload.get("first_name", "") or "").strip()[:60]
+    last_name = str(payload.get("last_name", "") or "").strip()[:60]
+    username = str(payload.get("username", "") or "").strip()[:40]
+    if not PHONE_RE.match(phone):
+        raise HTTPException(status_code=400, detail="Please enter a valid mobile number")
     if len(password) < 6:
         raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
-    if storage.find_user_by_email(email):
-        raise HTTPException(status_code=400, detail="This email is already registered")
+    if email and not EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Invalid email")
+    if storage.find_user_by_phone(phone):
+        raise HTTPException(status_code=400, detail="This mobile number is already registered")
     salt = secrets.token_hex(16)
     user = {
-        "name": name,
+        "phone": phone,
         "email": email,
+        "first_name": first_name,
+        "last_name": last_name,
+        "username": username,
         "salt": salt,
         "password_hash": _hash_password(password, salt),
     }
@@ -395,13 +427,13 @@ def auth_register(payload: dict = Body(...)):
 
 @app.post("/api/auth/login")
 def auth_login(payload: dict = Body(...)):
-    email = str(payload.get("email", "")).strip().lower()
+    phone = normalize_phone(payload.get("phone", payload.get("email", "")))
     password = str(payload.get("password", ""))
-    user = storage.find_user_by_email(email)
+    user = storage.find_user_by_phone(phone)
     if not user or not hmac.compare_digest(
         _hash_password(password, user["salt"]), user["password_hash"]
     ):
-        raise HTTPException(status_code=401, detail="Wrong email or password")
+        raise HTTPException(status_code=401, detail="Wrong mobile number or password")
     return _set_user_session(user)
 
 
