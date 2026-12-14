@@ -72,7 +72,16 @@ def _normalize(state: dict) -> dict:
     settings = state.get("settings")
     if not isinstance(settings, dict):
         settings = copy.deepcopy(DEFAULT_SETTINGS)
-    settings.setdefault("hero_media", None)
+    hero = settings.get("hero_media")
+    if isinstance(hero, dict):
+        hero = [hero]
+    if not isinstance(hero, list):
+        hero = []
+    settings["hero_media"] = [m for m in hero if isinstance(m, dict) and m.get("url")]
+    try:
+        settings["hero_interval"] = max(2, min(60, int(settings.get("hero_interval", 5))))
+    except (TypeError, ValueError):
+        settings["hero_interval"] = 5
     settings.setdefault("font", "default")
     settings.setdefault("font_scale", 100)
     feats = settings.get("features") if isinstance(settings.get("features"), list) else []

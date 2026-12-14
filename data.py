@@ -303,7 +303,8 @@ BLOG_POSTS = [
 
 
 DEFAULT_SETTINGS = {
-    "hero_media": None,
+    "hero_media": [],
+    "hero_interval": 5,
     "font": "default",
     "font_scale": 100,
     "features": [

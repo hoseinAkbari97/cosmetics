@@ -164,6 +164,108 @@ function ImagePick({ value, onChange, a }) {
   );
 }
 
+function MultiImagePick({ value = [], onChange, a }) {
+  const [url, setUrl] = useState('');
+  const [drag, setDrag] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const inputRef = useRef(null);
+
+  async function uploadFiles(list) {
+    const files = Array.from(list || []);
+    if (!files.length) return;
+    setError('');
+    setUploading(true);
+    try {
+      const added = [];
+      for (const f of files) {
+        const item = await uploadMedia(f);
+        added.push({ type: 'image', url: item.url });
+      }
+      onChange([...value, ...added]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="image-pick">
+      {value.length > 0 && (
+        <div className="image-grid">
+          {value.map((m, i) => (
+            <div className="image-grid-item" key={m.url + i}>
+              <img src={m.url} alt="" />
+              <button
+                type="button"
+                className="icon-btn danger"
+                onClick={() => onChange(value.filter((_, j) => j !== i))}
+              >
+                {a.remove}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <div
+        className={'drop-zone' + (drag ? ' drag' : '') + (uploading ? ' busy' : '')}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          uploadFiles(e.dataTransfer.files);
+        }}
+        onClick={() => {
+          if (!uploading) inputRef.current?.click();
+        }}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={(e) => {
+            uploadFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+        <span className="drop-icon">🖼️</span>
+        <strong>{uploading ? a.uploading : a.dropHint}</strong>
+        <button
+          type="button"
+          className="btn-ghost drop-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!uploading) inputRef.current?.click();
+          }}
+        >
+          {a.chooseFiles}
+        </button>
+      </div>
+      {error && <p className="error">{error}</p>}
+      <div className="media-add-row">
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={() => {
+            if (!url.trim()) return;
+            onChange([...value, { type: 'image', url: url.trim() }]);
+            setUrl('');
+          }}
+        >
+          {a.add}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function MediaEditor({ media, onChange, a }) {
   const [url, setUrl] = useState('');
   const [type, setType] = useState('image');
@@ -785,11 +887,24 @@ export default function AdminPage() {
             <div className="admin-card">
               <h2>{a.heroBg}</h2>
               <p className="muted">{a.heroBgHint}</p>
-              <ImagePick
-                value={homeSettings.hero_media}
-                onChange={(m) => setHomeSettings((cur) => ({ ...cur, hero_media: m }))}
+              <MultiImagePick
+                value={homeSettings.hero_media || []}
+                onChange={(list) => setHomeSettings((cur) => ({ ...cur, hero_media: list }))}
                 a={a}
               />
+              <label>
+                {a.heroInterval} — {homeSettings.hero_interval || 5}
+                <input
+                  type="range"
+                  min="2"
+                  max="30"
+                  step="1"
+                  value={homeSettings.hero_interval || 5}
+                  onChange={(e) =>
+                    setHomeSettings((cur) => ({ ...cur, hero_interval: Number(e.target.value) }))
+                  }
+                />
+              </label>
             </div>
 
             <div className="admin-card">

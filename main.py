@@ -131,9 +131,19 @@ def clean_settings(payload: dict) -> dict:
     current = storage.get_settings()
     old_features = current.get("features") or []
     hero = payload.get("hero_media")
-    hero_media = None
-    if isinstance(hero, dict) and hero.get("url"):
-        hero_media = {"type": "image", "url": str(hero["url"])[:1000]}
+    if isinstance(hero, dict):
+        hero = [hero]
+    if not isinstance(hero, list):
+        hero = []
+    hero_media = []
+    for item in hero[:10]:
+        if isinstance(item, dict) and item.get("url"):
+            hero_media.append({"type": "image", "url": str(item["url"])[:1000]})
+    try:
+        hero_interval = int(payload.get("hero_interval", current.get("hero_interval", 5)))
+    except (TypeError, ValueError):
+        hero_interval = 5
+    hero_interval = max(2, min(60, hero_interval))
     raw_features = payload.get("features") if isinstance(payload.get("features"), list) else []
     features = []
     for i in range(3):
@@ -149,6 +159,7 @@ def clean_settings(payload: dict) -> dict:
     font_scale = max(80, min(140, font_scale))
     return {
         "hero_media": hero_media,
+        "hero_interval": hero_interval,
         "features": features,
         "font": font,
         "font_scale": font_scale,
@@ -472,7 +483,8 @@ def get_home(request: Request):
         for f in settings.get("features", [])
     ]
     return {
-        "hero_media": settings.get("hero_media"),
+        "hero_media": settings.get("hero_media") or [],
+        "hero_interval": settings.get("hero_interval", 5),
         "features": features,
         "font": settings.get("font", "default"),
         "font_scale": settings.get("font_scale", 100),

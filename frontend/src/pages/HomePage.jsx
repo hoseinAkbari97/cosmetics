@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useShop } from '../context/ShopContext.jsx';
 import ProductCard from '../components/ProductCard.jsx';
@@ -5,7 +6,23 @@ import ProductCard from '../components/ProductCard.jsx';
 export default function HomePage() {
   const { t, categories, products, loading, home } = useShop();
   const featured = products.slice(0, 8);
-  const hero = home?.hero_media;
+  const heroImages = (home?.hero_media || []).filter((m) => m && m.url);
+  const intervalMs = Math.max(2, Number(home?.hero_interval) || 5) * 1000;
+  const [heroIndex, setHeroIndex] = useState(0);
+
+  useEffect(() => {
+    setHeroIndex(0);
+  }, [home?.hero_media]);
+
+  useEffect(() => {
+    if (heroImages.length < 2) return;
+    const id = setInterval(() => {
+      setHeroIndex((i) => (i + 1) % heroImages.length);
+    }, intervalMs);
+    return () => clearInterval(id);
+  }, [heroImages.length, intervalMs]);
+
+  const hero = heroImages.length ? heroImages[Math.min(heroIndex, heroImages.length - 1)] : null;
   const features = home?.features?.length
     ? home.features
     : [
@@ -16,10 +33,15 @@ export default function HomePage() {
 
   return (
     <div>
-      <section
-        className={'hero' + (hero ? ' hero-bg' : '')}
-        style={hero ? { backgroundImage: 'url(' + hero.url + ')' } : undefined}
-      >
+      <section className={'hero' + (hero ? ' hero-bg' : '')}>
+        {hero && (
+          <div
+            className="hero-bg-img"
+            key={heroIndex}
+            style={{ backgroundImage: 'url(' + hero.url + ')' }}
+            aria-hidden="true"
+          />
+        )}
         {hero && <div className="hero-overlay" aria-hidden="true" />}
         <div className="hero-inner">
           <h1>{t.heroTitle}</h1>
@@ -32,6 +54,19 @@ export default function HomePage() {
               {t.heroCta2}
             </Link>
           </div>
+          {heroImages.length > 1 && (
+            <div className="hero-dots">
+              {heroImages.map((m, i) => (
+                <button
+                  type="button"
+                  key={m.url + i}
+                  className={'hero-dot' + (i === heroIndex ? ' active' : '')}
+                  aria-label={'Background ' + (i + 1)}
+                  onClick={() => setHeroIndex(i)}
+                />
+              ))}
+            </div>
+          )}
           <div className="hero-deco" aria-hidden="true">
             <span>💇‍♀️</span>
             <span>🧴</span>
