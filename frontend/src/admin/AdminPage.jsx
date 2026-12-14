@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtPrice } from '../api.js';
+import { ADMIN_UI } from '../adminI18n.js';
+import { useShop } from '../context/ShopContext.jsx';
 
 const EMPTY_PRODUCT = {
   id: null,
@@ -19,7 +21,29 @@ const EMPTY_PRODUCT = {
 
 const EMPTY_CATEGORY = { id: null, en: '', fa: '', emoji: '✨', media: [] };
 
-function MediaEditor({ media, onChange }) {
+function LangSwitch() {
+  const { lang, setLang } = useShop();
+  return (
+    <div className="lang-switch">
+      <button
+        type="button"
+        className={'lang-btn' + (lang === 'en' ? ' active' : '')}
+        onClick={() => setLang('en')}
+      >
+        EN
+      </button>
+      <button
+        type="button"
+        className={'lang-btn' + (lang === 'fa' ? ' active' : '')}
+        onClick={() => setLang('fa')}
+      >
+        فارسی
+      </button>
+    </div>
+  );
+}
+
+function MediaEditor({ media, onChange, a }) {
   const [url, setUrl] = useState('');
   const [type, setType] = useState('image');
 
@@ -31,24 +55,22 @@ function MediaEditor({ media, onChange }) {
 
   return (
     <div className="media-editor">
-      <span className="media-hint">
-        Add images or videos by URL. Example: https://example.com/photo.jpg or clip.mp4
-      </span>
+      <span className="media-hint">{a.mediaHint}</span>
       <div className="media-add-row">
         <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
         <select value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="image">Image</option>
-          <option value="video">Video</option>
+          <option value="image">{a.image}</option>
+          <option value="video">{a.video}</option>
         </select>
         <button className="btn-primary" type="button" onClick={add}>
-          Add
+          {a.add}
         </button>
       </div>
       {media.length > 0 && (
         <div className="media-list">
           {media.map((m, i) => (
             <div className="media-item" key={i}>
-              <span className="media-type">{m.type}</span>
+              <span className="media-type">{m.type === 'video' ? a.video : a.image}</span>
               <span className="media-url">{m.url}</span>
               <button type="button" onClick={() => onChange(media.filter((_, j) => j !== i))}>
                 ✕
@@ -62,6 +84,8 @@ function MediaEditor({ media, onChange }) {
 }
 
 export default function AdminPage() {
+  const { lang } = useShop();
+  const a = ADMIN_UI[lang];
   const [checked, setChecked] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [password, setPassword] = useState('');
@@ -205,18 +229,18 @@ export default function AdminPage() {
       }
       setProductModal(false);
       await loadAll();
-      showToast(productForm.id ? 'Product updated' : 'Product added');
+      showToast(productForm.id ? a.productUpdated : a.productAdded);
     } catch (err) {
       setFormError(err.message);
     }
   }
 
   async function deleteProduct(p) {
-    if (!window.confirm(`Delete "${p.name.en}"?`)) return;
+    if (!window.confirm(a.confirmProduct(p.name.en))) return;
     try {
       await api('/api/admin/products/' + p.id, { method: 'DELETE' });
       await loadAll();
-      showToast('Product deleted');
+      showToast(a.productDeleted);
     } catch (err) {
       showToast(err.message);
     }
@@ -267,25 +291,25 @@ export default function AdminPage() {
       }
       setCategoryModal(false);
       await loadAll();
-      showToast(categoryForm.id ? 'Category updated' : 'Category added');
+      showToast(categoryForm.id ? a.categoryUpdated : a.categoryAdded);
     } catch (err) {
       setFormError(err.message);
     }
   }
 
   async function deleteCategory(c) {
-    if (!window.confirm(`Delete category "${c.en}"?`)) return;
+    if (!window.confirm(a.confirmCategory(c.en))) return;
     try {
       await api('/api/admin/categories/' + c.id, { method: 'DELETE' });
       await loadAll();
-      showToast('Category deleted');
+      showToast(a.categoryDeleted);
     } catch (err) {
       showToast(err.message);
     }
   }
 
   if (!checked) {
-    return <div className="admin-loading">Loading…</div>;
+    return <div className="admin-loading">{a.loading}</div>;
   }
 
   if (!authed) {
@@ -295,11 +319,12 @@ export default function AdminPage() {
           <div className="logo">
             Glow<span>Beauty</span>
           </div>
-          <h1>Admin panel</h1>
-          <p className="muted">Sign in to manage products, categories, and messages.</p>
+          <h1>{a.adminTitle}</h1>
+          <p className="muted">{a.signInSub}</p>
+          <LangSwitch />
           <input
             type="password"
-            placeholder="Admin password"
+            placeholder={a.adminPassword}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -307,10 +332,10 @@ export default function AdminPage() {
           />
           {loginError && <p className="error">{loginError}</p>}
           <button className="btn-primary" type="submit">
-            Sign in
+            {a.signIn}
           </button>
           <Link className="back-link" to="/">
-            ← Back to store
+            {a.backToStore}
           </Link>
         </form>
       </div>
@@ -323,59 +348,59 @@ export default function AdminPage() {
         <div className="logo">
           Glow<span>Beauty</span>
         </div>
+        <div className="admin-lang">
+          <LangSwitch />
+        </div>
         <nav>
           <button className={'nav-item' + (tab === 'dashboard' ? ' active' : '')} onClick={() => setTab('dashboard')}>
-            📊 Dashboard
+            📊 {a.dashboard}
           </button>
           <button className={'nav-item' + (tab === 'products' ? ' active' : '')} onClick={() => setTab('products')}>
-            🧴 Products
+            🧴 {a.products}
           </button>
           <button className={'nav-item' + (tab === 'categories' ? ' active' : '')} onClick={() => setTab('categories')}>
-            🏷️ Categories
+            🏷️ {a.categories}
           </button>
           <button className={'nav-item' + (tab === 'messages' ? ' active' : '')} onClick={() => setTab('messages')}>
-            ✉️ Messages
+            ✉️ {a.messages}
           </button>
         </nav>
         <Link className="view-store" to="/" target="_blank">
-          ← View store
+          {a.viewStore}
         </Link>
         <button className="logout" onClick={handleLogout}>
-          Sign out
+          {a.signOut}
         </button>
       </aside>
 
       <main className="admin-content">
         {tab === 'dashboard' && (
           <>
-            <h1>Dashboard</h1>
-            <p className="muted">A quick look at your store.</p>
+            <h1>{a.dashboard}</h1>
+            <p className="muted">{a.dashboardSub}</p>
             <div className="stats">
               <div className="stat">
                 <span>{stats?.products ?? '—'}</span>
-                <label>Products</label>
+                <label>{a.statProducts}</label>
               </div>
               <div className="stat">
                 <span>{stats?.categories ?? '—'}</span>
-                <label>Categories</label>
+                <label>{a.statCategories}</label>
               </div>
               <div className="stat">
                 <span>{stats?.users ?? '—'}</span>
-                <label>Users</label>
+                <label>{a.statUsers}</label>
               </div>
               <div className="stat">
                 <span>{stats?.messages ?? '—'}</span>
-                <label>Messages</label>
+                <label>{a.statMessages}</label>
               </div>
               <div className="stat">
-                <span>{stats ? fmtPrice(stats.average_price, 'en') : '—'}</span>
-                <label>Average price</label>
+                <span>{stats ? fmtPrice(stats.average_price, lang) : '—'}</span>
+                <label>{a.statAvg}</label>
               </div>
             </div>
-            <div className="dashboard-tip">
-              Tip: every change you save here appears on the storefront right away. Products and
-              categories can hold several images and videos.
-            </div>
+            <div className="dashboard-tip">{a.tip}</div>
           </>
         )}
 
@@ -383,11 +408,13 @@ export default function AdminPage() {
           <>
             <div className="tab-head">
               <div>
-                <h1>Products</h1>
-                <p className="muted">{products.length} items</p>
+                <h1>{a.products}</h1>
+                <p className="muted">
+                  {products.length} {a.items}
+                </p>
               </div>
               <button className="btn-primary" onClick={openAddProduct}>
-                + Add product
+                {a.addProduct}
               </button>
             </div>
             <div className="table-wrap">
@@ -395,11 +422,11 @@ export default function AdminPage() {
                 <thead>
                   <tr>
                     <th></th>
-                    <th>Name</th>
-                    <th>Category</th>
-                    <th>Price</th>
-                    <th>Media</th>
-                    <th>Actions</th>
+                    <th>{a.name}</th>
+                    <th>{a.category}</th>
+                    <th>{a.price}</th>
+                    <th>{a.media}</th>
+                    <th>{a.actions}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -413,14 +440,14 @@ export default function AdminPage() {
                         </div>
                       </td>
                       <td>{categories.find((c) => c.id === p.category)?.en || p.category}</td>
-                      <td>{fmtPrice(p.price, 'en')}</td>
+                      <td>{fmtPrice(p.price, lang)}</td>
                       <td>{p.media?.length || 0}</td>
                       <td className="actions">
                         <button className="icon-btn" onClick={() => openEditProduct(p)}>
-                          Edit
+                          {a.edit}
                         </button>
                         <button className="icon-btn danger" onClick={() => deleteProduct(p)}>
-                          Delete
+                          {a.delete}
                         </button>
                       </td>
                     </tr>
@@ -435,11 +462,13 @@ export default function AdminPage() {
           <>
             <div className="tab-head">
               <div>
-                <h1>Categories</h1>
-                <p className="muted">{categories.length} items</p>
+                <h1>{a.categories}</h1>
+                <p className="muted">
+                  {categories.length} {a.items}
+                </p>
               </div>
               <button className="btn-primary" onClick={openAddCategory}>
-                + Add category
+                {a.addCategory}
               </button>
             </div>
             <div className="table-wrap">
@@ -447,12 +476,12 @@ export default function AdminPage() {
                 <thead>
                   <tr>
                     <th></th>
-                    <th>ID</th>
-                    <th>English</th>
-                    <th>Persian</th>
-                    <th>Products</th>
-                    <th>Media</th>
-                    <th>Actions</th>
+                    <th>{a.id}</th>
+                    <th>{a.english}</th>
+                    <th>{a.persian}</th>
+                    <th>{a.productCount}</th>
+                    <th>{a.media}</th>
+                    <th>{a.actions}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -468,10 +497,10 @@ export default function AdminPage() {
                       <td>{c.media?.length || 0}</td>
                       <td className="actions">
                         <button className="icon-btn" onClick={() => openEditCategory(c)}>
-                          Edit
+                          {a.edit}
                         </button>
                         <button className="icon-btn danger" onClick={() => deleteCategory(c)}>
-                          Delete
+                          {a.delete}
                         </button>
                       </td>
                     </tr>
@@ -484,23 +513,23 @@ export default function AdminPage() {
 
         {tab === 'messages' && (
           <>
-            <h1>Messages</h1>
-            <p className="muted">Messages sent from the contact page.</p>
+            <h1>{a.messages}</h1>
+            <p className="muted">{a.messagesSub}</p>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Message</th>
-                    <th>Date</th>
+                    <th>{a.name}</th>
+                    <th>{a.email}</th>
+                    <th>{a.message}</th>
+                    <th>{a.date}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {messages.length === 0 && (
                     <tr>
                       <td colSpan="4" className="muted">
-                        No messages yet.
+                        {a.noMessages}
                       </td>
                     </tr>
                   )}
@@ -524,7 +553,7 @@ export default function AdminPage() {
           <div className="overlay show" onClick={() => setProductModal(false)} />
           <div className="admin-modal">
             <div className="modal-head">
-              <h2>{productForm.id ? 'Edit product' : 'Add product'}</h2>
+              <h2>{productForm.id ? a.editProduct : a.addProductTitle}</h2>
               <button className="close-btn" onClick={() => setProductModal(false)} aria-label="Close">
                 ✕
               </button>
@@ -532,27 +561,27 @@ export default function AdminPage() {
             <form className="modal-form" onSubmit={saveProduct}>
               <div className="grid2">
                 <label>
-                  Name (EN)
+                  {a.nameEn}
                   <input value={productForm.nameEn} onChange={(e) => setProductField('nameEn', e.target.value)} required />
                 </label>
                 <label>
-                  Name (FA)
+                  {a.nameFa}
                   <input dir="rtl" value={productForm.nameFa} onChange={(e) => setProductField('nameFa', e.target.value)} required />
                 </label>
               </div>
               <div className="grid2">
                 <label>
-                  Description (EN)
+                  {a.descEn}
                   <textarea rows="3" value={productForm.descEn} onChange={(e) => setProductField('descEn', e.target.value)} />
                 </label>
                 <label>
-                  Description (FA)
+                  {a.descFa}
                   <textarea dir="rtl" rows="3" value={productForm.descFa} onChange={(e) => setProductField('descFa', e.target.value)} />
                 </label>
               </div>
               <div className="grid2">
                 <label>
-                  Category
+                  {a.category}
                   <select value={productForm.category} onChange={(e) => setProductField('category', e.target.value)} required>
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -562,13 +591,13 @@ export default function AdminPage() {
                   </select>
                 </label>
                 <label>
-                  Emoji
+                  {a.emoji}
                   <input value={productForm.emoji} onChange={(e) => setProductField('emoji', e.target.value)} />
                 </label>
               </div>
               <div className="grid3">
                 <label>
-                  Price (Toman)
+                  {a.priceToman}
                   <input
                     type="number"
                     step="1000"
@@ -579,7 +608,7 @@ export default function AdminPage() {
                   />
                 </label>
                 <label>
-                  Old price (Toman)
+                  {a.oldPriceToman}
                   <input
                     type="number"
                     step="1000"
@@ -589,7 +618,7 @@ export default function AdminPage() {
                   />
                 </label>
                 <label>
-                  Rating
+                  {a.rating}
                   <input
                     type="number"
                     step="0.1"
@@ -601,25 +630,25 @@ export default function AdminPage() {
                 </label>
               </div>
               <label>
-                Badge
+                {a.badge}
                 <select value={productForm.badge} onChange={(e) => setProductField('badge', e.target.value)}>
-                  <option value="">None</option>
-                  <option value="Bestseller">Bestseller</option>
-                  <option value="New">New</option>
-                  <option value="Sale">Sale</option>
+                  <option value="">{a.none}</option>
+                  <option value="Bestseller">{a.bestseller}</option>
+                  <option value="New">{a.newBadge}</option>
+                  <option value="Sale">{a.sale}</option>
                 </select>
               </label>
               <label>
-                Images and videos
-                <MediaEditor media={productForm.media} onChange={(m) => setProductField('media', m)} />
+                {a.mediaLabel}
+                <MediaEditor media={productForm.media} onChange={(m) => setProductField('media', m)} a={a} />
               </label>
               {formError && <p className="error">{formError}</p>}
               <div className="modal-actions">
                 <button type="button" className="btn-ghost" onClick={() => setProductModal(false)}>
-                  Cancel
+                  {a.cancel}
                 </button>
                 <button type="submit" className="btn-primary">
-                  Save product
+                  {a.saveProduct}
                 </button>
               </div>
             </form>
@@ -632,7 +661,7 @@ export default function AdminPage() {
           <div className="overlay show" onClick={() => setCategoryModal(false)} />
           <div className="admin-modal">
             <div className="modal-head">
-              <h2>{categoryForm.id ? 'Edit category' : 'Add category'}</h2>
+              <h2>{categoryForm.id ? a.editCategory : a.addCategoryTitle}</h2>
               <button className="close-btn" onClick={() => setCategoryModal(false)} aria-label="Close">
                 ✕
               </button>
@@ -640,29 +669,29 @@ export default function AdminPage() {
             <form className="modal-form" onSubmit={saveCategory}>
               <div className="grid2">
                 <label>
-                  English name
+                  {a.english}
                   <input value={categoryForm.en} onChange={(e) => setCategoryField('en', e.target.value)} required />
                 </label>
                 <label>
-                  نام فارسی
+                  {a.persian}
                   <input dir="rtl" value={categoryForm.fa} onChange={(e) => setCategoryField('fa', e.target.value)} required />
                 </label>
               </div>
               <label>
-                Emoji
+                {a.emoji}
                 <input value={categoryForm.emoji} onChange={(e) => setCategoryField('emoji', e.target.value)} />
               </label>
               <label>
-                Images and videos
-                <MediaEditor media={categoryForm.media} onChange={(m) => setCategoryField('media', m)} />
+                {a.mediaLabel}
+                <MediaEditor media={categoryForm.media} onChange={(m) => setCategoryField('media', m)} a={a} />
               </label>
               {formError && <p className="error">{formError}</p>}
               <div className="modal-actions">
                 <button type="button" className="btn-ghost" onClick={() => setCategoryModal(false)}>
-                  Cancel
+                  {a.cancel}
                 </button>
                 <button type="submit" className="btn-primary">
-                  Save category
+                  {a.saveCategory}
                 </button>
               </div>
             </form>
