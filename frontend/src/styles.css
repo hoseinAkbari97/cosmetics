@@ -187,6 +187,9 @@ body::before {
   pointer-events: none;
 }
 .hero-inner { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 20px; }
+/* Main banner image area: 2550 x 805 ratio. Min height keeps text usable on small screens. */
+.hero.hero-bg { aspect-ratio: 2550 / 805; min-height: 280px; display: flex; align-items: center; justify-content: center; }
+.hero.hero-bg .hero-inner { width: 100%; }
 .hero h1 {
   font-size: clamp(calc(2.2rem * var(--text-scale)), 5.5vw, calc(3.8rem * var(--text-scale)));
   line-height: 1.15;
