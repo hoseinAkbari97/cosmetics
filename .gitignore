@@ -6,3 +6,6 @@ store.json
 data/
 .DS_Store
 uploads/
+
+# local reference screenshots
+Screenshot*.png
