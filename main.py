@@ -205,6 +205,11 @@ def clean_settings(payload: dict) -> dict:
     except (TypeError, ValueError):
         banner_interval = 5
     banner_interval = max(2, min(60, banner_interval))
+    try:
+        banner_height = int(payload.get("banner_height", current.get("banner_height", 280)))
+    except (TypeError, ValueError):
+        banner_height = 280
+    banner_height = max(120, min(900, banner_height))
     raw_features = payload.get("features") if isinstance(payload.get("features"), list) else []
     features = []
     for i in range(3):
@@ -258,6 +263,7 @@ def clean_settings(payload: dict) -> dict:
         "comments_enabled": comments_enabled,
         "banner_media": banner_media,
         "banner_interval": banner_interval,
+        "banner_height": banner_height,
         "banner_title_en": banner_title_en,
         "banner_title_fa": banner_title_fa,
         "banner_sub_en": banner_sub_en,
@@ -627,6 +633,7 @@ def get_home(request: Request):
         "comments_enabled": bool(settings.get("comments_enabled", True)),
         "banner_media": settings.get("banner_media") or [],
         "banner_interval": settings.get("banner_interval", 5),
+        "banner_height": settings.get("banner_height", 280),
         "banner_title_en": settings.get("banner_title_en", ""),
         "banner_title_fa": settings.get("banner_title_fa", ""),
         "banner_sub_en": settings.get("banner_sub_en", ""),

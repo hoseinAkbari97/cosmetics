@@ -102,6 +102,10 @@ def _normalize(state: dict) -> dict:
         settings["banner_interval"] = max(2, min(60, int(settings.get("banner_interval", 5))))
     except (TypeError, ValueError):
         settings["banner_interval"] = 5
+    try:
+        settings["banner_height"] = max(120, min(900, int(settings.get("banner_height", 280))))
+    except (TypeError, ValueError):
+        settings["banner_height"] = 280
     # Hero text is nullable: missing/None becomes empty, empty stays empty.
     for key in ("hero_title_en", "hero_title_fa", "hero_sub_en", "hero_sub_fa", "banner_title_en", "banner_title_fa", "banner_sub_en", "banner_sub_fa"):
         if settings.get(key) is None:

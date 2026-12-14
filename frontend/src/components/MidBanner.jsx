@@ -19,6 +19,7 @@ export default function MidBanner({ home, lang, t }) {
   const { products, categories } = useShop();
   const images = (home?.banner_media || []).filter((m) => m && m.url);
   const intervalMs = Math.max(2, Number(home?.banner_interval) || 5) * 1000;
+  const bannerHeight = Math.max(120, Math.min(900, Number(home?.banner_height) || 280));
   const [index, setIndex] = useState(0);
   const [started, setStarted] = useState(false);
   const [tickReset, setTickReset] = useState(0);
@@ -73,7 +74,7 @@ export default function MidBanner({ home, lang, t }) {
   );
 
   return (
-    <section className="mid-banner">
+    <section className="mid-banner" style={{ minHeight: bannerHeight }}>
       {target ? (
         external ? (
           <a className="banner-link" href={target} target="_blank" rel="noreferrer">{inner}</a>

@@ -1044,6 +1044,10 @@ export default function AdminPage() {
                 {a.bannerInterval} — {homeSettings.banner_interval || 5}
                 <input type="range" min="2" max="30" step="1" value={homeSettings.banner_interval || 5} onChange={(e) => setHomeSettings((cur) => ({ ...cur, banner_interval: Number(e.target.value) }))} />
               </label>
+              <label>
+                {a.bannerHeight} — {homeSettings.banner_height || 280}px
+                <input type="range" min="120" max="900" step="10" value={homeSettings.banner_height || 280} onChange={(e) => setHomeSettings((cur) => ({ ...cur, banner_height: Number(e.target.value) }))} />
+              </label>
             </div>
 
             <div className="admin-card">
