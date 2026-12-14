@@ -73,6 +73,8 @@ def _normalize(state: dict) -> dict:
     if not isinstance(settings, dict):
         settings = copy.deepcopy(DEFAULT_SETTINGS)
     settings.setdefault("hero_media", None)
+    settings.setdefault("font", "default")
+    settings.setdefault("font_scale", 100)
     feats = settings.get("features") if isinstance(settings.get("features"), list) else []
     merged = []
     for i, default in enumerate(DEFAULT_SETTINGS["features"]):

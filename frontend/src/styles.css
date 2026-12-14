@@ -20,13 +20,13 @@
   --blob-a: #ffe3f1;
   --blob-b: #e9e2ff;
   --blob-c: #ffeef5;
+  --font-body: 'Inter', 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  --font-head: 'Playfair Display', 'Vazirmatn', serif;
 }
 
-html[lang="en"] body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-html[lang="fa"] body { font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
+body { font-family: var(--font-body); }
 
-h1, h2, h3 { font-family: 'Playfair Display', 'Vazirmatn', serif; }
-html[lang="fa"] h1, html[lang="fa"] h2, html[lang="fa"] h3 { font-family: 'Vazirmatn', serif; }
+h1, h2, h3 { font-family: var(--font-head); }
 
 ::selection { background: var(--rose); color: #fff; }
 
@@ -81,7 +81,7 @@ body::before {
 }
 
 .logo {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-head);
   font-size: 1.7rem;
   font-weight: 700;
   color: var(--rose);
@@ -585,7 +585,7 @@ body::before {
   font-size: 1.9rem;
   font-weight: 700;
   color: var(--rose);
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-head);
 }
 .stat label { color: var(--muted); font-size: 0.85rem; }
 .dashboard-tip {
@@ -1311,7 +1311,7 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
   text-align: center;
   box-shadow: var(--shadow);
 }
-.stat-card strong { display: block; font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--rose); }
+.stat-card strong { display: block; font-family: var(--font-head); font-size: 2rem; color: var(--rose); }
 .stat-card span { color: var(--muted); font-size: 0.88rem; }
 
 @media (max-width: 900px) {
@@ -1453,3 +1453,25 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
 
 /* quick view emoji fallback */
 .qv-emoji { font-size: 4.5rem; line-height: 1; }
+
+/* admin font settings preview */
+.admin-card label { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+.admin-card select {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: var(--bg-soft);
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+.admin-card select:focus { border-color: var(--rose); outline: none; }
+.admin-card input[type="range"] { accent-color: var(--rose); }
+.font-preview {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--line);
+  background: var(--bg-soft);
+  font-size: 1.02rem;
+  line-height: 1.8;
+  color: var(--ink);
+}

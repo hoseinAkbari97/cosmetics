@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api, loadLS } from '../api.js';
 import { UI } from '../i18n.js';
+import { applyAppearance } from '../appearance.js';
 
 const ShopContext = createContext(null);
 
@@ -69,6 +70,7 @@ export function ShopProvider({ children }) {
           setCategories(cats);
           setProducts(prods);
           setHome(homeData);
+          applyAppearance(homeData);
         }
       })
       .catch(() => showToast('Failed to load data'))

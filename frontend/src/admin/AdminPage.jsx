@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtPrice, uploadMedia } from '../api.js';
+import { FONT_OPTIONS, applyAppearance } from '../appearance.js';
 import { ADMIN_UI } from '../adminI18n.js';
 import { THEMES, useShop } from '../context/ShopContext.jsx';
 
@@ -494,6 +495,10 @@ export default function AdminPage() {
     }
   }
 
+  useEffect(() => {
+    if (homeSettings) applyAppearance(homeSettings);
+  }, [homeSettings]);
+
   function setFeature(index, patch) {
     setHomeSettings((cur) => ({
       ...cur,
@@ -741,6 +746,40 @@ export default function AdminPage() {
               <button className="btn-primary" onClick={saveSettings}>
                 {a.saveSettings}
               </button>
+            </div>
+
+            <div className="admin-card">
+              <h2>{a.fontTitle}</h2>
+              <p className="muted">{a.fontHint}</p>
+              <div className="grid2">
+                <label>
+                  {a.fontLabel}
+                  <select
+                    value={homeSettings.font || 'default'}
+                    onChange={(e) => setHomeSettings((cur) => ({ ...cur, font: e.target.value }))}
+                  >
+                    {FONT_OPTIONS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {a.fontSize} — {homeSettings.font_scale || 100}%
+                  <input
+                    type="range"
+                    min="80"
+                    max="140"
+                    step="5"
+                    value={homeSettings.font_scale || 100}
+                    onChange={(e) =>
+                      setHomeSettings((cur) => ({ ...cur, font_scale: Number(e.target.value) }))
+                    }
+                  />
+                </label>
+              </div>
+              <div className="font-preview">{a.fontPreview}</div>
             </div>
 
             <div className="admin-card">

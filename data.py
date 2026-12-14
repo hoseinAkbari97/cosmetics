@@ -304,6 +304,8 @@ BLOG_POSTS = [
 
 DEFAULT_SETTINGS = {
     "hero_media": None,
+    "font": "default",
+    "font_scale": 100,
     "features": [
         {
             "emoji": "🚚",

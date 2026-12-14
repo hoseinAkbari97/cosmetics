@@ -22,6 +22,7 @@ DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 UPLOAD_DIR = os.path.join(storage.DATA_DIR, "uploads")
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024
+FONT_IDS = {"default", "inter", "poppins", "nunito", "lora", "playfair", "vazirmatn"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
 VIDEO_EXT = {".mp4", ".webm", ".mov", ".m4v", ".ogv"}
 SESSION_TTL = 12 * 3600
@@ -137,7 +138,20 @@ def clean_settings(payload: dict) -> dict:
     for i in range(3):
         item = raw_features[i] if i < len(raw_features) and isinstance(raw_features[i], dict) else {}
         features.append(clean_feature(item, old_features[i]))
-    return {"hero_media": hero_media, "features": features}
+    font = payload.get("font")
+    if font not in FONT_IDS:
+        font = current.get("font", "default")
+    try:
+        font_scale = int(payload.get("font_scale", current.get("font_scale", 100)))
+    except (TypeError, ValueError):
+        font_scale = 100
+    font_scale = max(80, min(140, font_scale))
+    return {
+        "hero_media": hero_media,
+        "features": features,
+        "font": font,
+        "font_scale": font_scale,
+    }
 
 
 def validate_media(raw) -> list:
@@ -425,7 +439,12 @@ def get_home(request: Request):
         }
         for f in settings.get("features", [])
     ]
-    return {"hero_media": settings.get("hero_media"), "features": features}
+    return {
+        "hero_media": settings.get("hero_media"),
+        "features": features,
+        "font": settings.get("font", "default"),
+        "font_scale": settings.get("font_scale", 100),
+    }
 
 
 @app.post("/api/admin/login")
