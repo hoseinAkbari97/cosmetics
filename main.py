@@ -290,6 +290,20 @@ def _public_user(user: dict) -> dict:
     }
 
 
+def _password_meets_standards(password: str) -> bool:
+    """Check password against conventional security standards."""
+    if len(password) < 8:
+        return False
+    if not re.search(r"[A-Z]", password):
+        return False
+    if not re.search(r"[a-z]", password):
+        return False
+    if not re.search(r"[0-9]", password):
+        return False
+    if not re.search(r"[!@#$%^&*(),?":{}|<>]", password):
+        return False
+    return True
+
 def _hash_password(password: str, salt_hex: str) -> str:
     return hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), 200_000
@@ -442,8 +456,11 @@ def auth_register(payload: dict = Body(...)):
     username = str(payload.get("username", "") or "").strip()[:40]
     if not PHONE_RE.match(phone):
         raise HTTPException(status_code=400, detail="Please enter a valid mobile number")
-    if len(password) < 6:
-        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    if not _password_meets_standards(password):
+        raise HTTPException(
+            status_code=400,
+            detail="Password must be at least 8 characters with uppercase, lowercase, number and special character",
+        )
     if email and not EMAIL_RE.match(email):
         raise HTTPException(status_code=400, detail="Invalid email")
     if storage.find_user_by_phone(phone):

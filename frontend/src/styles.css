@@ -172,6 +172,7 @@ body::before {
 
 /* ============ Hero ============ */
 .hero {
+  min-height: 400px;
   position: relative;
   padding: clamp(48px, 8vw, 96px) clamp(16px, 5vw, 64px);
   text-align: center;
@@ -185,7 +186,7 @@ body::before {
   background: radial-gradient(ellipse at center, rgba(155, 126, 219, 0.25), transparent 70%);
   pointer-events: none;
 }
-.hero-inner { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
+.hero-inner { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 20px; }
 .hero h1 {
   font-size: clamp(calc(2.2rem * var(--text-scale)), 5.5vw, calc(3.8rem * var(--text-scale)));
   line-height: 1.15;
@@ -1340,6 +1341,7 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
 
 /* ============ Home hero image ============ */
 .hero.hero-bg {
+  min-height: 400px;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
