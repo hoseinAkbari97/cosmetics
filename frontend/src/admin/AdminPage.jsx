@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtPrice } from '../api.js';
 import { ADMIN_UI } from '../adminI18n.js';
-import { useShop } from '../context/ShopContext.jsx';
+import { THEMES, useShop } from '../context/ShopContext.jsx';
 
 const EMPTY_PRODUCT = {
   id: null,
@@ -39,6 +39,37 @@ function LangSwitch() {
       >
         فارسی
       </button>
+    </div>
+  );
+}
+
+function ThemePicker() {
+  const { lang, theme, setTheme } = useShop();
+  const a = ADMIN_UI[lang];
+  const names = {
+    light: a.themeBlush,
+    dark: a.themeMidnight,
+    rose: a.themeRose,
+    lavender: a.themeLavender,
+    sage: a.themeSage,
+  };
+  return (
+    <div className="admin-theme">
+      <span className="admin-theme-label">{a.theme}</span>
+      <div className="lang-switch">
+        {THEMES.map((th) => (
+          <button
+            type="button"
+            key={th.id}
+            title={names[th.id]}
+            className={'lang-btn' + (theme === th.id ? ' active' : '')}
+            onClick={() => setTheme(th.id)}
+          >
+            <span className="theme-dot" style={{ background: th.dot }} />
+            {names[th.id]}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -322,6 +353,7 @@ export default function AdminPage() {
           <h1>{a.adminTitle}</h1>
           <p className="muted">{a.signInSub}</p>
           <LangSwitch />
+          <ThemePicker />
           <input
             type="password"
             placeholder={a.adminPassword}
@@ -351,6 +383,7 @@ export default function AdminPage() {
         <div className="admin-lang">
           <LangSwitch />
         </div>
+        <ThemePicker />
         <nav>
           <button className={'nav-item' + (tab === 'dashboard' ? ' active' : '')} onClick={() => setTab('dashboard')}>
             📊 {a.dashboard}
