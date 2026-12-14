@@ -370,7 +370,7 @@ function MediaEditor({ media, onChange, a }) {
 }
 
 export default function AdminPage() {
-  const { lang } = useShop();
+  const { lang, refreshHome } = useShop();
   const a = ADMIN_UI[lang];
   const [checked, setChecked] = useState(false);
   const [authed, setAuthed] = useState(false);
@@ -624,6 +624,7 @@ export default function AdminPage() {
         body: JSON.stringify(homeSettings),
       });
       setHomeSettings(saved);
+      refreshHome();
       showToast(a.settingsSaved);
     } catch (err) {
       showToast(err.message);

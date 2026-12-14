@@ -144,6 +144,28 @@ export function ShopProvider({ children }) {
     setWishlist((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
   }
 
+  function refreshHome() {
+    return api('/api/home?lang=' + lang)
+      .then((data) => {
+        setHome(data);
+        applyAppearance(data);
+      })
+      .catch(() => {});
+  }
+
+  useEffect(() => {
+    function reload() {
+      if (document.visibilityState === 'visible') refreshHome();
+    }
+    window.addEventListener('focus', reload);
+    document.addEventListener('visibilitychange', reload);
+    return () => {
+      window.removeEventListener('focus', reload);
+      document.removeEventListener('visibilitychange', reload);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+
   async function login(phone, password) {
     const res = await api('/api/auth/login', {
       method: 'POST',
@@ -180,6 +202,7 @@ export function ShopProvider({ children }) {
     categories,
     products,
     home,
+    refreshHome,
     loading,
     cart,
     cartEntries,
