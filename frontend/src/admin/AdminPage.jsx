@@ -930,6 +930,38 @@ export default function AdminPage() {
             <div className="admin-card">
               <h2>{a.heroBg}</h2>
               <p className="muted">{a.heroBgHint}</p>
+              <label>
+                {a.heroTitleEn}
+                <input
+                  value={homeSettings.hero_title_en || ''}
+                  onChange={(e) => setHomeSettings((cur) => ({ ...cur, hero_title_en: e.target.value }))}
+                />
+              </label>
+              <label>
+                {a.heroTitleFa}
+                <input
+                  dir="rtl"
+                  value={homeSettings.hero_title_fa || ''}
+                  onChange={(e) => setHomeSettings((cur) => ({ ...cur, hero_title_fa: e.target.value }))}
+                />
+              </label>
+              <label>
+                {a.heroSubEn}
+                <textarea
+                  rows="2"
+                  value={homeSettings.hero_sub_en || ''}
+                  onChange={(e) => setHomeSettings((cur) => ({ ...cur, hero_sub_en: e.target.value }))}
+                />
+              </label>
+              <label>
+                {a.heroSubFa}
+                <textarea
+                  dir="rtl"
+                  rows="2"
+                  value={homeSettings.hero_sub_fa || ''}
+                  onChange={(e) => setHomeSettings((cur) => ({ ...cur, hero_sub_fa: e.target.value }))}
+                />
+              </label>
               <MultiImagePick
                 value={homeSettings.hero_media || []}
                 onChange={(list) => setHomeSettings((cur) => ({ ...cur, hero_media: list }))}

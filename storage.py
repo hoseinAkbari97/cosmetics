@@ -89,6 +89,18 @@ def _normalize(state: dict) -> dict:
     settings.setdefault("font_scale", 100)
     settings.setdefault("bold", False)
     settings.setdefault("italic", False)
+    if settings.get("hero_title_en") is None:
+        settings["hero_title_en"] = 'جمال که موهایت را تقویت می‌کند'
+    settings.setdefault("hero_title_en", 'جمال که موهایت را تقویت می‌کند')
+    if settings.get("hero_title_fa") is None:
+        settings["hero_title_fa"] = 'زیبایی که موهایت را تقویت می‌کند'
+    settings.setdefault("hero_title_fa", 'زیبایی که موهایت را تقویت می‌کند')
+    if settings.get("hero_sub_en") is None:
+        settings["hero_sub_en"] = 'Care products, hair care items and cosmetics in one beautiful place'
+    settings.setdefault("hero_sub_en", 'Care products, hair care items and cosmetics in one beautiful place')
+    if settings.get("hero_sub_fa") is None:
+        settings["hero_sub_fa"] = 'کالاهای مراقبت مو، لوازم و ابزارهای آرایش را در یک مکان زیبا پیدا کنید'
+    settings.setdefault("hero_sub_fa", 'کالاهای مراقبت مو، لوازم و ابزارهای آرایش را در یک مکان زیبا پیدا کنید')
     feats = settings.get("features") if isinstance(settings.get("features"), list) else []
     merged = []
     for i, default in enumerate(DEFAULT_SETTINGS["features"]):

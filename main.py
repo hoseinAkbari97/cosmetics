@@ -158,6 +158,19 @@ def clean_settings(payload: dict) -> dict:
         font_fa = current.get("font_fa", "default")
     bold = bool(payload.get("bold", current.get("bold", False)))
     italic = bool(payload.get("italic", current.get("italic", False)))
+    # Preserve hero text from payload or current; treat empty string as valid
+    hero_title_en = payload.get("hero_title_en", current.get("hero_title_en"))
+    if not hero_title_en:
+        hero_title_en = "Beauty that strengthens your hair"
+    hero_title_fa = payload.get("hero_title_fa", current.get("hero_title_fa"))
+    if not hero_title_fa:
+        hero_title_fa = "زیبایی که موهایت را تقویت می‌کند"
+    hero_sub_en = payload.get("hero_sub_en", current.get("hero_sub_en"))
+    if not hero_sub_en:
+        hero_sub_en = "Find hair care items, tools and cosmetics in one beautiful place"
+    hero_sub_fa = payload.get("hero_sub_fa", current.get("hero_sub_fa"))
+    if not hero_sub_fa:
+        hero_sub_fa = "کالاهای مراقبت مو، لوازم و ابزارهای آرایش را در یک مکان زیبا پیدا کنید"
     try:
         font_scale = int(payload.get("font_scale", current.get("font_scale", 100)))
     except (TypeError, ValueError):
@@ -172,6 +185,10 @@ def clean_settings(payload: dict) -> dict:
         "font_scale": font_scale,
         "bold": bold,
         "italic": italic,
+        "hero_title_en": hero_title_en,
+        "hero_title_fa": hero_title_fa,
+        "hero_sub_en": hero_sub_en,
+        "hero_sub_fa": hero_sub_fa,
     }
 
 
@@ -500,6 +517,10 @@ def get_home(request: Request):
         "font_scale": settings.get("font_scale", 100),
         "bold": bool(settings.get("bold", False)),
         "italic": bool(settings.get("italic", False)),
+        "hero_title_en": settings.get("hero_title_en", 'جمال که موهایت را تقویت می‌کند'),
+        "hero_title_fa": settings.get("hero_title_fa", 'زیبایی که موهایت را تقویت می‌کند'),
+        "hero_sub_en": settings.get("hero_sub_en", 'Care products, hair care items and cosmetics in one beautiful place'),
+        "hero_sub_fa": settings.get("hero_sub_fa", 'کالاهای مراقبت مو، لوازم و ابزارهای آرایش را در یک مکان زیبا پیدا کنید'),
     }
 
 

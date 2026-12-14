@@ -208,17 +208,6 @@ body::before {
 .btn-primary:hover { transform: translateY(-2px); background: var(--rose-dark); }
 .btn-ghost { background: transparent; border: 2px solid var(--rose); color: var(--rose); }
 .btn-ghost:hover { background: rgba(231, 84, 128, 0.08); }
-.hero-deco {
-  margin-top: 44px;
-  font-size: calc(2rem * var(--text-scale));
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-  opacity: 0.9;
-}
-.hero-deco span { display: inline-block; animation: float 4s ease-in-out infinite; }
-.hero-deco span:nth-child(2) { animation-delay: 0.6s; }
-.hero-deco span:nth-child(3) { animation-delay: 1.2s; }
 .hero-deco span:nth-child(4) { animation-delay: 1.8s; }
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
 
@@ -1560,3 +1549,23 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--rose); }
 
 .font-preview[lang="en"] { font-family: var(--font-en); }
 .font-preview[lang="fa"] { font-family: var(--font-fa); }
+/* tiny walking cat that follows page scroll */
+.cat-walk {
+  position: fixed;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+  z-index: 9999;
+  bottom: 16px;
+  right: 16px;
+}
+.cat-walk svg { width: 100%; height: 100%; overflow: visible; }
+.cat-walk .cat-leg-front { animation: cat-walk-front 0.6s ease-in-out infinite alternate; transform-origin: 38px 34px; }
+.cat-walk .cat-leg-back { animation: cat-walk-back 0.6s ease-in-out infinite alternate; transform-origin: 20px 34px; }
+@keyframes cat-walk-front { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+@keyframes cat-walk-back { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
+.cat-walk .cat-body { animation: cat-bob 0.6s ease-in-out infinite alternate; }
+@keyframes cat-bob { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .cat-walk { animation: none; }}
+

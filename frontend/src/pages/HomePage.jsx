@@ -9,10 +9,23 @@ export default function HomePage() {
   const heroImages = (home?.hero_media || []).filter((m) => m && m.url);
   const intervalMs = Math.max(2, Number(home?.hero_interval) || 5) * 1000;
   const [heroIndex, setHeroIndex] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [tickReset, setTickReset] = useState(0);
 
+  // Pick a random slide when images first appear (each refresh).
   useEffect(() => {
-    setHeroIndex(0);
-  }, [home?.hero_media]);
+    if (heroImages.length && !started) {
+      setHeroIndex(Math.floor(Math.random() * heroImages.length));
+      setStarted(true);
+    }
+  }, [heroImages.length, started]);
+
+  // Keep the index in a valid range if the image list changes.
+  useEffect(() => {
+    if (heroImages.length && heroIndex >= heroImages.length) {
+      setHeroIndex(Math.floor(Math.random() * heroImages.length));
+    }
+  }, [heroImages.length, heroIndex]);
 
   useEffect(() => {
     if (heroImages.length < 2) return;
@@ -20,7 +33,7 @@ export default function HomePage() {
       setHeroIndex((i) => (i + 1) % heroImages.length);
     }, intervalMs);
     return () => clearInterval(id);
-  }, [heroImages.length, intervalMs]);
+  }, [heroImages.length, intervalMs, tickReset]);
 
   const hero = heroImages.length ? heroImages[Math.min(heroIndex, heroImages.length - 1)] : null;
   const features = home?.features?.length
@@ -44,8 +57,15 @@ export default function HomePage() {
         )}
         {hero && <div className="hero-overlay" aria-hidden="true" />}
         <div className="hero-inner">
-          <h1>{t.heroTitle}</h1>
-          <p>{t.heroSub}</p>
+          {/* Admin hero text (EN/FA) */}
+          {/* Show admin-entered hero text first */}
+          {home?.hero_title_en && <h1 className="hero-text">{home.hero_title_en}</h1>}
+          {home?.hero_title_fa && <h1 className="hero-text" dir="rtl">{home.hero_title_fa}</h1>}
+          {/* Fallback to i18n if no admin text */}
+          {home?.hero_title_en || home?.hero_title_fa ? null : <h1>{t.heroTitle}</h1>}
+          {home?.hero_sub_en && <p>{home.hero_sub_en}</p>}
+          {home?.hero_sub_fa && <p dir="rtl">{home.hero_sub_fa}</p>}
+          {home?.hero_sub_en || home?.hero_sub_fa ? null : <p>{t.heroSub}</p>}
           <div className="hero-cta">
             <Link className="btn btn-primary" to="/shop">
               {t.heroCta1}
@@ -62,17 +82,11 @@ export default function HomePage() {
                   key={m.url + i}
                   className={'hero-dot' + (i === heroIndex ? ' active' : '')}
                   aria-label={'Background ' + (i + 1)}
-                  onClick={() => setHeroIndex(i)}
+                  onClick={() => { setHeroIndex(i); setTickReset((v) => v + 1); }}
                 />
               ))}
             </div>
           )}
-          <div className="hero-deco" aria-hidden="true">
-            <span>💇‍♀️</span>
-            <span>🧴</span>
-            <span>💄</span>
-            <span>🌸</span>
-          </div>
         </div>
       </section>
 

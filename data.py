@@ -310,6 +310,11 @@ DEFAULT_SETTINGS = {
     "font_scale": 100,
     "bold": False,
     "italic": False,
+    "hero_title_en": 'جمال که موهایت را تقویت می‌کند',
+    "hero_title_fa": 'زیبایی که موهایت را تقویت می‌کند',
+    "hero_sub_en": 'Care products, hair care items and cosmetics in one beautiful place',
+    "hero_sub_fa": 'کالاهای مراقبت مو، لوازم و ابزارهای آرایش را در یک مکان زیبا پیدا کنید',
+    "hero_media": [],
     "features": [
         {
             "emoji": "🚚",
