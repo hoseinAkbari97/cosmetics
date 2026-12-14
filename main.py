@@ -9,7 +9,7 @@ import time
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.staticfiles import StaticFiles
@@ -20,6 +20,10 @@ from data import BLOG_POSTS
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+UPLOAD_DIR = os.path.join(storage.DATA_DIR, "uploads")
+MAX_UPLOAD_BYTES = 60 * 1024 * 1024
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
+VIDEO_EXT = {".mp4", ".webm", ".mov", ".m4v", ".ogv"}
 SESSION_TTL = 12 * 3600
 USER_SESSION_TTL = 7 * 24 * 3600
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -393,6 +397,46 @@ def admin_logout(request: Request):
 @app.get("/api/admin/me")
 def admin_me(request: Request):
     require_admin(request)
+
+
+@app.post("/api/admin/upload")
+async def admin_upload(request: Request, file: UploadFile = File(...)):
+    require_admin(request)
+    ctype = (file.content_type or "").lower()
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ctype.startswith("image/"):
+        kind = "image"
+    elif ctype.startswith("video/"):
+        kind = "video"
+    elif ext in IMAGE_EXT:
+        kind = "image"
+    elif ext in VIDEO_EXT:
+        kind = "video"
+    else:
+        raise HTTPException(status_code=400, detail="Only image or video files are allowed")
+    if kind == "image" and ext not in IMAGE_EXT:
+        ext = ".jpg"
+    if kind == "video" and ext not in VIDEO_EXT:
+        ext = ".mp4"
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    name = "%d-%s%s" % (int(time.time()), secrets.token_hex(6), ext)
+    path = os.path.join(UPLOAD_DIR, name)
+    size = 0
+    too_big = False
+    with open(path, "wb") as out:
+        while True:
+            chunk = await file.read(1024 * 1024)
+            if not chunk:
+                break
+            size += len(chunk)
+            if size > MAX_UPLOAD_BYTES:
+                too_big = True
+                break
+            out.write(chunk)
+    if too_big:
+        os.remove(path)
+        raise HTTPException(status_code=400, detail="File is larger than 60 MB")
+    return {"type": kind, "url": "/uploads/" + name, "size": size}
     return {"ok": True}
 
 
@@ -528,6 +572,9 @@ def product_page(product_id: str):
 def blog_post_page(slug: str):
     return _spa_index()
 
+
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 if os.path.isdir(DIST_DIR):
     app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="static")

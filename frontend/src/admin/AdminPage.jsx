@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, fmtPrice } from '../api.js';
+import { api, fmtPrice, uploadMedia } from '../api.js';
 import { ADMIN_UI } from '../adminI18n.js';
 import { THEMES, useShop } from '../context/ShopContext.jsx';
 
@@ -77,6 +77,10 @@ function ThemePicker() {
 function MediaEditor({ media, onChange, a }) {
   const [url, setUrl] = useState('');
   const [type, setType] = useState('image');
+  const [drag, setDrag] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const inputRef = useRef(null);
 
   function add() {
     if (!url.trim()) return;
@@ -84,9 +88,68 @@ function MediaEditor({ media, onChange, a }) {
     setUrl('');
   }
 
+  async function uploadFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    setError('');
+    setUploading(true);
+    try {
+      const added = [];
+      for (const f of files) {
+        const item = await uploadMedia(f);
+        added.push({ type: item.type, url: item.url });
+      }
+      onChange([...media, ...added]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return (
     <div className="media-editor">
       <span className="media-hint">{a.mediaHint}</span>
+      <div
+        className={'drop-zone' + (drag ? ' drag' : '') + (uploading ? ' busy' : '')}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          uploadFiles(e.dataTransfer.files);
+        }}
+        onClick={() => {
+          if (!uploading) inputRef.current?.click();
+        }}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*,video/*"
+          multiple
+          onChange={(e) => {
+            uploadFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+        <span className="drop-icon">🖼️</span>
+        <strong>{uploading ? a.uploading : a.dropHint}</strong>
+        <button
+          type="button"
+          className="btn-ghost drop-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!uploading) inputRef.current?.click();
+          }}
+        >
+          {a.chooseFiles}
+        </button>
+      </div>
+      {error && <p className="error">{error}</p>}
       <div className="media-add-row">
         <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
         <select value={type} onChange={(e) => setType(e.target.value)}>

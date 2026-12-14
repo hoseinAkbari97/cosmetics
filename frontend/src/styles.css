@@ -1163,3 +1163,26 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
 @media (max-width: 800px) {
   .admin-theme { margin: 0; }
 }
+
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 22px 16px;
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+  background: var(--bg-soft);
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.drop-zone:hover, .drop-zone.drag { border-color: var(--rose); background: var(--card); }
+.drop-zone.busy { opacity: 0.7; cursor: progress; }
+.drop-zone input[type="file"] { display: none; }
+.drop-zone .drop-icon { font-size: 1.6rem; }
+.drop-zone strong { font-size: 0.9rem; font-weight: 600; }
+.drop-zone .drop-btn { padding: 8px 16px; border-radius: 999px; font-size: 0.85rem; }
+.media-editor .error { margin-top: 6px; }

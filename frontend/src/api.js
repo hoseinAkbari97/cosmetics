@@ -12,6 +12,19 @@ export async function api(path, options = {}) {
   return data;
 }
 
+export async function uploadMedia(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = new Error((data && data.detail) || 'Upload failed');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
 export function fmtPrice(value, lang) {
   const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
   return lang === 'fa' ? `${nf.format(value)} تومان` : `${nf.format(value)} Toman`;
