@@ -1521,6 +1521,26 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
   background: var(--card);
   box-shadow: 0 0 0 3px rgba(231, 84, 128, 0.12);
 }
+/* Hero title/subtitle fields: strong box so admin sees they are editable */
+.hero-text-field {
+  border: 2px solid var(--rose);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--bg-soft);
+}
+.hero-text-field input,
+.hero-text-field textarea {
+  border: none !important;
+  background: transparent !important;
+  padding: 2px 0 !important;
+  box-shadow: none !important;
+}
+.hero-text-field:focus-within {
+  border-color: var(--rose-dark);
+  background: var(--card);
+  box-shadow: 0 0 0 3px rgba(231, 84, 128, 0.18);
+}
+.hero-text-field textarea { resize: vertical; min-height: 44px; }
 .admin-card input[type="range"] { accent-color: var(--rose); }
 .font-preview {
   padding: 14px 16px;
