@@ -436,7 +436,8 @@ body::before {
   background: var(--card);
   z-index: 100;
   display: flex;
-  overflow: auto;
+  flex-direction: column;
+  overflow-y: auto;
   transform: translateX(115%);
   transition: transform 0.35s ease;
   box-shadow: var(--shadow-lg);
@@ -444,8 +445,8 @@ body::before {
 [dir="rtl"] .quickview { transform: translateX(-115%); }
 .quickview.show { transform: translateX(0); }
 #qvClose { position: sticky; top: 14px; margin-inline-start: 14px; z-index: 2; }
-.qv-media { flex-shrink: 0; width: 200px; display: grid; place-items: center; font-size: 4rem; min-height: 260px; }
-.qv-info { padding: 28px 24px; flex: 1; }
+.qv-media { flex-shrink: 0; width: 100%; display: grid; place-items: center; font-size: 4rem; height: 280px; background: var(--bg-soft); }
+.qv-info { padding: 20px 24px 26px; flex: 1; }
 .qv-cat { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--lav); font-weight: 600; }
 .qv-info h2 { font-size: 1.5rem; margin: 8px 0; }
 .qv-rating { color: var(--gold); margin-bottom: 12px; }
@@ -480,7 +481,7 @@ body::before {
 @media (max-width: 560px) {
   .header-actions { width: 100%; justify-content: space-between; }
   .search-box { flex: 1; min-width: 0; }
-  .qv-media { width: 130px; font-size: 3rem; }
+  .qv-media { width: 100%; height: 220px; font-size: 3rem; }
 }
 
 /* ============ Footer admin link ============ */
@@ -495,7 +496,8 @@ body::before {
 .admin-link:hover { opacity: 1; color: #fff; }
 
 /* quick view close */
-.qv-close { position: absolute; top: 14px; inset-inline-end: 14px; z-index: 3; }
+.qv-close { position: absolute; top: 14px; inset-inline-end: 14px; z-index: 3; background: rgba(20, 12, 22, 0.55); color: #fff; }
+.qv-close:hover { background: rgba(20, 12, 22, 0.75); }
 
 /* ============ Admin panel ============ */
 .admin-loading { display: grid; place-items: center; min-height: 100vh; color: var(--muted); font-weight: 600; }
@@ -862,8 +864,9 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
   place-items: center;
   box-shadow: var(--shadow);
 }
+.gallery-main { background: var(--bg-soft); }
 .gallery-main img,
-.gallery-main video { width: 100%; height: 100%; max-height: 520px; object-fit: cover; }
+.gallery-main video { width: 100%; height: auto; max-height: 520px; object-fit: contain; }
 .gallery-empty {
   border-radius: var(--radius);
   min-height: 320px;
@@ -891,7 +894,7 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
 /* quick view media */
 .qv-media { position: relative; overflow: hidden; }
 .qv-media img,
-.qv-media video { width: 100%; height: 100%; object-fit: cover; }
+.qv-media video { width: 100%; height: 100%; object-fit: contain; }
 .qv-price-main { font-size: 1.3rem; font-weight: 700; color: var(--rose); margin-inline-end: 8px; }
 .qv-actions { display: flex; flex-direction: column; gap: 10px; }
 .qv-rating s { color: var(--muted); }
@@ -1447,3 +1450,6 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
   border: 1px solid var(--line);
   object-fit: cover;
 }
+
+/* quick view emoji fallback */
+.qv-emoji { font-size: 4.5rem; line-height: 1; }

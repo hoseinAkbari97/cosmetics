@@ -38,6 +38,33 @@ def _seed() -> dict:
     }
 
 
+UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
+
+
+def _existing_uploads() -> set:
+    try:
+        return set(os.listdir(UPLOAD_DIR))
+    except OSError:
+        return set()
+
+
+def _drop_missing_uploads(state: dict) -> None:
+    names = _existing_uploads()
+
+    def keep(item):
+        url = item.get("url", "") if isinstance(item, dict) else ""
+        if not url.startswith("/uploads/"):
+            return True
+        return url.split("/uploads/", 1)[1].split("?")[0] in names
+
+    for c in state.get("categories", []):
+        if isinstance(c.get("media"), list):
+            c["media"] = [m for m in c["media"] if keep(m)]
+    for p in state.get("products", []):
+        if isinstance(p.get("media"), list):
+            p["media"] = [m for m in p["media"] if keep(m)]
+
+
 def _normalize(state: dict) -> dict:
     """Fill fields that older store files may not have."""
     state.setdefault("users", [])
@@ -71,6 +98,7 @@ def _normalize(state: dict) -> dict:
         c.setdefault("media", [])
     for p in state.get("products", []):
         p.setdefault("media", [])
+    _drop_missing_uploads(state)
     return state
 
 

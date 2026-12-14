@@ -1,19 +1,39 @@
+import { useEffect, useState } from 'react';
 import { fmtPrice, stars } from '../api.js';
 import { useShop } from '../context/ShopContext.jsx';
 
 export default function ProductCard({ product: p }) {
   const { lang, t, addToCart, toggleWish, wishlist, setQuickId } = useShop();
-  const first = p.media?.find((m) => m.type === 'image') || p.media?.[0];
+  const [failed, setFailed] = useState({});
+
+  useEffect(() => {
+    setFailed({});
+  }, [p.id]);
+
+  const media = p.media || [];
+  const image = media.find((m) => m.type === 'image' && !failed[m.url]);
+  const video = media.find((m) => m.type === 'video' && !failed[m.url]);
 
   return (
     <article className="card" onClick={() => setQuickId(p.id)}>
       <div className={'card-media media-' + p.category}>
-        {first ? (
-          first.type === 'video' ? (
-            <video className="card-media-el" src={first.url} muted playsInline preload="metadata" />
-          ) : (
-            <img className="card-media-el" src={first.url} alt={p.name} loading="lazy" />
-          )
+        {image ? (
+          <img
+            className="card-media-el"
+            src={image.url}
+            alt={p.name}
+            loading="lazy"
+            onError={() => setFailed((f) => ({ ...f, [image.url]: true }))}
+          />
+        ) : video ? (
+          <video
+            className="card-media-el"
+            src={video.url}
+            muted
+            playsInline
+            preload="metadata"
+            onError={() => setFailed((f) => ({ ...f, [video.url]: true }))}
+          />
         ) : (
           <span className="card-emoji">{p.emoji}</span>
         )}

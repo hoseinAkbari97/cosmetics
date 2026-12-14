@@ -59,6 +59,15 @@ function QuickView() {
   const { products, quickId, setQuickId, lang, t, addToCart } = useShop();
   const navigate = useNavigate();
   const qv = products.find((p) => p.id === quickId) || null;
+  const [broken, setBroken] = useState({});
+
+  useEffect(() => {
+    setBroken({});
+  }, [quickId]);
+
+  const qvMedia = qv?.media || [];
+  const qvImage = qvMedia.find((m) => m.type === 'image' && !broken[m.url]);
+  const qvVideo = qvMedia.find((m) => m.type === 'video' && !broken[m.url]);
 
   return (
     <>
@@ -70,14 +79,23 @@ function QuickView() {
               ✕
             </button>
             <div className={'qv-media media-' + qv.category}>
-              {qv.media?.length ? (
-                qv.media[0].type === 'video' ? (
-                  <video className="qv-media-el" src={qv.media[0].url} controls playsInline />
-                ) : (
-                  <img className="qv-media-el" src={qv.media[0].url} alt={qv.name} />
-                )
+              {qvImage ? (
+                <img
+                  className="qv-media-el"
+                  src={qvImage.url}
+                  alt={qv.name}
+                  onError={() => setBroken((b) => ({ ...b, [qvImage.url]: true }))}
+                />
+              ) : qvVideo ? (
+                <video
+                  className="qv-media-el"
+                  src={qvVideo.url}
+                  controls
+                  playsInline
+                  onError={() => setBroken((b) => ({ ...b, [qvVideo.url]: true }))}
+                />
               ) : (
-                qv.emoji
+                <span className="qv-emoji">{qv.emoji}</span>
               )}
             </div>
             <div className="qv-info">
