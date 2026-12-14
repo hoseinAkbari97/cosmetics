@@ -300,3 +300,37 @@ BLOG_POSTS = [
         "emoji": "🌞",
     },
 ]
+
+
+DEFAULT_SETTINGS = {
+    "hero_media": None,
+    "features": [
+        {
+            "emoji": "🚚",
+            "image": None,
+            "title": {"en": "Free Shipping", "fa": "ارسال رایگان"},
+            "desc": {
+                "en": "Free shipping on orders over 5,000,000 Toman.",
+                "fa": "ارسال رایگان برای سفارش‌های بیش از ۵٬۰۰۰٬۰۰۰ تومان.",
+            },
+        },
+        {
+            "emoji": "↩️",
+            "image": None,
+            "title": {"en": "Easy Returns", "fa": "بازگشت آسان"},
+            "desc": {
+                "en": "30-day easy returns on every product.",
+                "fa": "امکان بازگشت ۳۰ روزه برای همه کالاها.",
+            },
+        },
+        {
+            "emoji": "🛡️",
+            "image": None,
+            "title": {"en": "2-Year Warranty", "fa": "۲ سال ضمانت"},
+            "desc": {
+                "en": "Every tool comes with a 2-year warranty.",
+                "fa": "هر ابزار با ۲ سال ضمانت ارائه می‌شود.",
+            },
+        },
+    ],
+}

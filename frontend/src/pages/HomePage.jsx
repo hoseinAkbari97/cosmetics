@@ -3,12 +3,24 @@ import { useShop } from '../context/ShopContext.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 
 export default function HomePage() {
-  const { t, categories, products, loading } = useShop();
+  const { t, categories, products, loading, home } = useShop();
   const featured = products.slice(0, 8);
+  const hero = home?.hero_media;
+  const features = home?.features?.length
+    ? home.features
+    : [
+        { emoji: '🚚', image: null, title: t.f1t, desc: t.f1d },
+        { emoji: '↩️', image: null, title: t.f2t, desc: t.f2d },
+        { emoji: '🛡️', image: null, title: t.f3t, desc: t.f3d },
+      ];
 
   return (
     <div>
-      <section className="hero">
+      <section
+        className={'hero' + (hero ? ' hero-bg' : '')}
+        style={hero ? { backgroundImage: 'url(' + hero.url + ')' } : undefined}
+      >
+        {hero && <div className="hero-overlay" aria-hidden="true" />}
         <div className="hero-inner">
           <h1>{t.heroTitle}</h1>
           <p>{t.heroSub}</p>
@@ -67,21 +79,15 @@ export default function HomePage() {
       </section>
 
       <section className="features">
-        <div className="feature-card">
-          <div className="feature-icon">🚚</div>
-          <h3>{t.f1t}</h3>
-          <p>{t.f1d}</p>
-        </div>
-        <div className="feature-card">
-          <div className="feature-icon">↩️</div>
-          <h3>{t.f2t}</h3>
-          <p>{t.f2d}</p>
-        </div>
-        <div className="feature-card">
-          <div className="feature-icon">🛡️</div>
-          <h3>{t.f3t}</h3>
-          <p>{t.f3d}</p>
-        </div>
+        {features.map((f, i) => (
+          <div className="feature-card" key={i}>
+            <div className="feature-icon">
+              {f.image ? <img src={f.image.url} alt="" /> : f.emoji}
+            </div>
+            <h3>{f.title}</h3>
+            <p>{f.desc}</p>
+          </div>
+        ))}
       </section>
     </div>
   );

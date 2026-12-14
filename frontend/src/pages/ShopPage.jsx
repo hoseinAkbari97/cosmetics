@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { fmtPrice } from '../api.js';
 import { useShop } from '../context/ShopContext.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 
 export default function ShopPage() {
-  const { t, categories, products, loading } = useShop();
+  const { t, lang, categories, products, loading } = useShop();
   const [params] = useSearchParams();
   const qs = params.toString();
   const [activeCat, setActiveCat] = useState(params.get('cat') || 'all');
@@ -18,6 +19,19 @@ export default function ShopPage() {
     setActiveCat(params.get('cat') || 'all');
     setQuery(params.get('q') || '');
   }, [qs]);
+
+  const prices = products.map((p) => p.price);
+  const boundMin = prices.length ? Math.min(...prices) : 0;
+  const boundMax = prices.length ? Math.max(...prices) : 0;
+  const step = Math.max(100000, Math.round((boundMax - boundMin) / 4 / 100000) * 100000);
+  const buckets =
+    boundMax > boundMin
+      ? [0, 1, 2, 3].map((i) => ({
+          lo: boundMin + step * i,
+          hi: i === 3 ? boundMax : Math.min(boundMax, boundMin + step * (i + 1) - 1),
+        }))
+      : [];
+  const inBucket = (b) => minPrice === String(b.lo) && maxPrice === String(b.hi);
 
   const lower = query.trim().toLowerCase();
   const min = minPrice === '' ? null : Number(minPrice);
@@ -77,6 +91,7 @@ export default function ShopPage() {
                 onChange={() => setActiveCat('all')}
               />
               <span>{t.all}</span>
+              <span className="filter-count">{products.length}</span>
             </label>
             {categories.map((c) => (
               <label className="filter-radio" key={c.id}>
@@ -89,12 +104,42 @@ export default function ShopPage() {
                 <span>
                   {c.emoji} {c.name}
                 </span>
+                <span className="filter-count">
+                  {products.filter((p) => p.category === c.id).length}
+                </span>
               </label>
             ))}
           </div>
 
           <div className="filter-block">
             <span className="filter-label">{t.priceFilter}</span>
+            {buckets.length > 0 && (
+              <div className="price-chips">
+                <button
+                  type="button"
+                  className={'price-chip' + (minPrice === '' && maxPrice === '' ? ' active' : '')}
+                  onClick={() => {
+                    setMinPrice('');
+                    setMaxPrice('');
+                  }}
+                >
+                  {t.all}
+                </button>
+                {buckets.map((b, i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    className={'price-chip' + (inBucket(b) ? ' active' : '')}
+                    onClick={() => {
+                      setMinPrice(String(b.lo));
+                      setMaxPrice(String(b.hi));
+                    }}
+                  >
+                    {fmtPrice(b.lo, lang)} – {fmtPrice(b.hi, lang)}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="price-row">
               <input
                 type="number"
@@ -119,6 +164,7 @@ export default function ShopPage() {
           <label className="filter-check">
             <input type="checkbox" checked={saleOnly} onChange={(e) => setSaleOnly(e.target.checked)} />
             <span>{t.onlySale}</span>
+            <span className="filter-count">{products.filter((p) => p.old_price).length}</span>
           </label>
         </aside>
 

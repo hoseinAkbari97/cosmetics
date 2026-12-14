@@ -1330,3 +1330,120 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
   .about-story { grid-template-columns: 1fr; }
   .about-stats { grid-template-columns: 1fr; }
 }
+
+/* ============ Home hero image ============ */
+.hero.hero-bg {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  padding: clamp(80px, 11vw, 140px) clamp(16px, 5vw, 64px);
+}
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(22, 12, 24, 0.52), rgba(22, 12, 24, 0.6));
+}
+.hero.hero-bg .hero-inner { position: relative; z-index: 1; }
+.hero.hero-bg::after { display: none; }
+.hero.hero-bg h1 {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+.hero.hero-bg p { color: rgba(255, 255, 255, 0.94); }
+.hero.hero-bg .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.85); }
+.hero.hero-bg .btn-ghost:hover { background: rgba(255, 255, 255, 0.15); }
+
+.feature-icon img {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+  display: block;
+  margin: 0 auto;
+}
+
+/* ============ Dynamic filter chips ============ */
+.price-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.price-chip {
+  font-size: 0.72rem;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--ink);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.price-chip:hover { border-color: var(--rose); }
+.price-chip.active { background: var(--rose); color: #fff; }
+.filter-count {
+  margin-inline-start: auto;
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: var(--bg-soft);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+/* ============ Admin home page settings ============ */
+.admin-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.admin-card h2 { font-size: 1.2rem; }
+.feature-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.feature-edit {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg-soft);
+}
+.feature-edit label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.feature-edit input,
+.feature-edit textarea {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-family: inherit;
+  width: 100%;
+}
+.feature-edit input:focus,
+.feature-edit textarea:focus { border-color: var(--rose); outline: none; }
+.feature-edit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.emoji-field { flex-direction: row !important; align-items: center; gap: 6px; }
+.emoji-field input { width: 68px; text-align: center; }
+.image-pick { display: flex; flex-direction: column; gap: 10px; }
+.image-pick-preview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.image-pick-preview img {
+  max-height: 160px;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  object-fit: cover;
+}

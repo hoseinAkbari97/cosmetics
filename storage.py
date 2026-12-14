@@ -1,10 +1,11 @@
 """JSON-backed storage for categories, products, users, and messages."""
 
+import copy
 import json
 import os
 import threading
 
-from data import CATEGORIES, PRODUCTS
+from data import CATEGORIES, DEFAULT_SETTINGS, PRODUCTS
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR", BASE_DIR)
@@ -33,6 +34,7 @@ def _seed() -> dict:
         ],
         "users": [],
         "messages": [],
+        "settings": copy.deepcopy(DEFAULT_SETTINGS),
     }
 
 
@@ -40,6 +42,30 @@ def _normalize(state: dict) -> dict:
     """Fill fields that older store files may not have."""
     state.setdefault("users", [])
     state.setdefault("messages", [])
+    settings = state.get("settings")
+    if not isinstance(settings, dict):
+        settings = copy.deepcopy(DEFAULT_SETTINGS)
+    settings.setdefault("hero_media", None)
+    feats = settings.get("features") if isinstance(settings.get("features"), list) else []
+    merged = []
+    for i, default in enumerate(DEFAULT_SETTINGS["features"]):
+        item = feats[i] if i < len(feats) and isinstance(feats[i], dict) else {}
+        merged.append(
+            {
+                "emoji": item.get("emoji", default["emoji"]),
+                "image": item.get("image"),
+                "title": {
+                    "en": (item.get("title") or {}).get("en") or default["title"]["en"],
+                    "fa": (item.get("title") or {}).get("fa") or default["title"]["fa"],
+                },
+                "desc": {
+                    "en": (item.get("desc") or {}).get("en") or default["desc"]["en"],
+                    "fa": (item.get("desc") or {}).get("fa") or default["desc"]["fa"],
+                },
+            }
+        )
+    settings["features"] = merged
+    state["settings"] = settings
     for c in state.get("categories", []):
         c.setdefault("emoji", "✨")
         c.setdefault("media", [])
@@ -133,6 +159,17 @@ def delete_category(category_id: str) -> bool:
         return False
     save(state)
     return True
+
+
+def get_settings() -> dict:
+    return load()["settings"]
+
+
+def save_settings(settings: dict) -> dict:
+    state = load()
+    state["settings"] = settings
+    save(state)
+    return settings
 
 
 # ---------------------------------------------------------------- users

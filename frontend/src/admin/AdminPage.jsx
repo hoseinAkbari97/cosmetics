@@ -74,6 +74,95 @@ function ThemePicker() {
   );
 }
 
+function ImagePick({ value, onChange, a }) {
+  const [url, setUrl] = useState('');
+  const [drag, setDrag] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const inputRef = useRef(null);
+
+  async function uploadFiles(list) {
+    const file = list && list[0];
+    if (!file) return;
+    setError('');
+    setUploading(true);
+    try {
+      const item = await uploadMedia(file);
+      onChange({ type: 'image', url: item.url });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="image-pick">
+      {value?.url && (
+        <div className="image-pick-preview">
+          <img src={value.url} alt="" />
+          <button type="button" className="icon-btn danger" onClick={() => onChange(null)}>
+            {a.remove}
+          </button>
+        </div>
+      )}
+      <div
+        className={'drop-zone' + (drag ? ' drag' : '') + (uploading ? ' busy' : '')}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          uploadFiles(e.dataTransfer.files);
+        }}
+        onClick={() => {
+          if (!uploading) inputRef.current?.click();
+        }}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            uploadFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+        <span className="drop-icon">🖼️</span>
+        <strong>{uploading ? a.uploading : a.dropHint}</strong>
+        <button
+          type="button"
+          className="btn-ghost drop-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!uploading) inputRef.current?.click();
+          }}
+        >
+          {a.chooseFiles}
+        </button>
+      </div>
+      {error && <p className="error">{error}</p>}
+      <div className="media-add-row">
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={() => {
+            if (!url.trim()) return;
+            onChange({ type: 'image', url: url.trim() });
+            setUrl('');
+          }}
+        >
+          {a.add}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function MediaEditor({ media, onChange, a }) {
   const [url, setUrl] = useState('');
   const [type, setType] = useState('image');
@@ -188,6 +277,7 @@ export default function AdminPage() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [homeSettings, setHomeSettings] = useState(null);
   const [stats, setStats] = useState(null);
   const [productModal, setProductModal] = useState(false);
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT);
@@ -222,16 +312,18 @@ export default function AdminPage() {
 
   async function loadAll() {
     try {
-      const [prods, cats, st, msgs] = await Promise.all([
+      const [prods, cats, st, msgs, cfg] = await Promise.all([
         api('/api/admin/products'),
         api('/api/admin/categories'),
         api('/api/admin/stats'),
         api('/api/admin/messages'),
+        api('/api/admin/settings'),
       ]);
       setProducts(prods);
       setCategories(cats);
       setStats(st);
       setMessages(msgs);
+      setHomeSettings(cfg);
     } catch (err) {
       showToast(err.message);
     }
@@ -402,6 +494,35 @@ export default function AdminPage() {
     }
   }
 
+  function setFeature(index, patch) {
+    setHomeSettings((cur) => ({
+      ...cur,
+      features: cur.features.map((f, i) => (i === index ? { ...f, ...patch } : f)),
+    }));
+  }
+
+  function setFeatureText(index, field, langCode, value) {
+    setHomeSettings((cur) => ({
+      ...cur,
+      features: cur.features.map((f, i) =>
+        i === index ? { ...f, [field]: { ...f[field], [langCode]: value } } : f
+      ),
+    }));
+  }
+
+  async function saveSettings() {
+    try {
+      const saved = await api('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify(homeSettings),
+      });
+      setHomeSettings(saved);
+      showToast(a.settingsSaved);
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
   if (!checked) {
     return <div className="admin-loading">{a.loading}</div>;
   }
@@ -459,6 +580,9 @@ export default function AdminPage() {
           </button>
           <button className={'nav-item' + (tab === 'messages' ? ' active' : '')} onClick={() => setTab('messages')}>
             ✉️ {a.messages}
+          </button>
+          <button className={'nav-item' + (tab === 'settings' ? ' active' : '')} onClick={() => setTab('settings')}>
+            🖼️ {a.homePage}
           </button>
         </nav>
         <Link className="view-store" to="/" target="_blank">
@@ -603,6 +727,83 @@ export default function AdminPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </>
+        )}
+
+        {tab === 'settings' && homeSettings && (
+          <>
+            <div className="tab-head">
+              <div>
+                <h1>{a.homePage}</h1>
+                <p className="muted">{a.homePageSub}</p>
+              </div>
+              <button className="btn-primary" onClick={saveSettings}>
+                {a.saveSettings}
+              </button>
+            </div>
+
+            <div className="admin-card">
+              <h2>{a.heroBg}</h2>
+              <p className="muted">{a.heroBgHint}</p>
+              <ImagePick
+                value={homeSettings.hero_media}
+                onChange={(m) => setHomeSettings((cur) => ({ ...cur, hero_media: m }))}
+                a={a}
+              />
+            </div>
+
+            <div className="admin-card">
+              <h2>{a.bottomBoxes}</h2>
+              <p className="muted">{a.bottomBoxesHint}</p>
+              <div className="feature-edit-grid">
+                {homeSettings.features.map((f, i) => (
+                  <div className="feature-edit" key={i}>
+                    <div className="feature-edit-head">
+                      <strong>
+                        {a.box} {i + 1}
+                      </strong>
+                      <label className="emoji-field">
+                        {a.iconEmoji}
+                        <input value={f.emoji} onChange={(e) => setFeature(i, { emoji: e.target.value })} />
+                      </label>
+                    </div>
+                    <ImagePick value={f.image} onChange={(m) => setFeature(i, { image: m })} a={a} />
+                    <label>
+                      {a.titleEn}
+                      <input
+                        value={f.title.en}
+                        onChange={(e) => setFeatureText(i, 'title', 'en', e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {a.titleFa}
+                      <input
+                        dir="rtl"
+                        value={f.title.fa}
+                        onChange={(e) => setFeatureText(i, 'title', 'fa', e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {a.descEn}
+                      <textarea
+                        rows="2"
+                        value={f.desc.en}
+                        onChange={(e) => setFeatureText(i, 'desc', 'en', e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {a.descFa}
+                      <textarea
+                        dir="rtl"
+                        rows="2"
+                        value={f.desc.fa}
+                        onChange={(e) => setFeatureText(i, 'desc', 'fa', e.target.value)}
+                      />
+                    </label>
+                  </div>
+                ))}
+              </div>
             </div>
           </>
         )}

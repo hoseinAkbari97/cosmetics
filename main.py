@@ -99,6 +99,47 @@ def _to_float(value, field: str) -> float:
         raise HTTPException(status_code=400, detail=f"Invalid {field}")
 
 
+def _pick(pair: dict, lang: str) -> str:
+    value = pair.get(lang) if isinstance(pair, dict) else None
+    return value or (pair.get("en", "") if isinstance(pair, dict) else "")
+
+
+def clean_feature(item: dict, fallback: dict) -> dict:
+    image = item.get("image")
+    clean_image = None
+    if isinstance(image, dict) and image.get("url"):
+        clean_image = {"type": "image", "url": str(image["url"])[:1000]}
+    title = item.get("title") if isinstance(item.get("title"), dict) else {}
+    desc = item.get("desc") if isinstance(item.get("desc"), dict) else {}
+    return {
+        "emoji": str(item.get("emoji") or fallback["emoji"])[:8],
+        "image": clean_image,
+        "title": {
+            "en": str(title.get("en") or fallback["title"]["en"])[:120],
+            "fa": str(title.get("fa") or fallback["title"]["fa"])[:120],
+        },
+        "desc": {
+            "en": str(desc.get("en") or fallback["desc"]["en"])[:400],
+            "fa": str(desc.get("fa") or fallback["desc"]["fa"])[:400],
+        },
+    }
+
+
+def clean_settings(payload: dict) -> dict:
+    current = storage.get_settings()
+    old_features = current.get("features") or []
+    hero = payload.get("hero_media")
+    hero_media = None
+    if isinstance(hero, dict) and hero.get("url"):
+        hero_media = {"type": "image", "url": str(hero["url"])[:1000]}
+    raw_features = payload.get("features") if isinstance(payload.get("features"), list) else []
+    features = []
+    for i in range(3):
+        item = raw_features[i] if i < len(raw_features) and isinstance(raw_features[i], dict) else {}
+        features.append(clean_feature(item, old_features[i]))
+    return {"hero_media": hero_media, "features": features}
+
+
 def validate_media(raw) -> list:
     media = []
     if isinstance(raw, list):
@@ -371,6 +412,22 @@ def auth_logout(request: Request):
 # ---------------------------------------------------------------- admin auth
 
 
+@app.get("/api/home")
+def get_home(request: Request):
+    lang = resolve_lang(request)
+    settings = storage.get_settings()
+    features = [
+        {
+            "emoji": f.get("emoji", ""),
+            "image": f.get("image"),
+            "title": _pick(f.get("title"), lang),
+            "desc": _pick(f.get("desc"), lang),
+        }
+        for f in settings.get("features", [])
+    ]
+    return {"hero_media": settings.get("hero_media"), "features": features}
+
+
 @app.post("/api/admin/login")
 def admin_login(payload: dict = Body(...)):
     if str(payload.get("password", "")) != ADMIN_PASSWORD:
@@ -437,6 +494,18 @@ async def admin_upload(request: Request, file: UploadFile = File(...)):
         os.remove(path)
         raise HTTPException(status_code=400, detail="File is larger than 60 MB")
     return {"type": kind, "url": "/uploads/" + name, "size": size}
+
+
+@app.get("/api/admin/settings")
+def admin_get_settings(request: Request):
+    require_admin(request)
+    return storage.get_settings()
+
+
+@app.put("/api/admin/settings")
+def admin_save_settings(request: Request, payload: dict = Body(...)):
+    require_admin(request)
+    return storage.save_settings(clean_settings(payload))
     return {"ok": True}
 
 

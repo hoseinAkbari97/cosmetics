@@ -24,6 +24,7 @@ export function ShopProvider({ children }) {
       : localStorage.getItem('glowLang') || 'en';
   });
   const [theme, setThemeState] = useState(() => localStorage.getItem('glowTheme') || 'light');
+  const [home, setHome] = useState(null);
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -58,11 +59,16 @@ export function ShopProvider({ children }) {
 
     let cancelled = false;
     setLoading(true);
-    Promise.all([api('/api/categories?lang=' + lang), api('/api/products?lang=' + lang)])
-      .then(([cats, prods]) => {
+    Promise.all([
+      api('/api/categories?lang=' + lang),
+      api('/api/products?lang=' + lang),
+      api('/api/home?lang=' + lang),
+    ])
+      .then(([cats, prods, homeData]) => {
         if (!cancelled) {
           setCategories(cats);
           setProducts(prods);
+          setHome(homeData);
         }
       })
       .catch(() => showToast('Failed to load data'))
@@ -171,6 +177,7 @@ export function ShopProvider({ children }) {
     setTheme,
     categories,
     products,
+    home,
     loading,
     cart,
     cartEntries,
