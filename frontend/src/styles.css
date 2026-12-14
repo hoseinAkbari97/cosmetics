@@ -528,7 +528,7 @@ body::before {
 .login-card input:focus {
   border-color: var(--rose);
   box-shadow: 0 0 0 3px rgba(231, 84, 128, 0.15);
-  background: #fff;
+  background: var(--card);
   outline: none;
 }
 .login-card button {
@@ -690,7 +690,7 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
 .modal-form select:focus {
   border-color: var(--rose);
   outline: none;
-  background: #fff;
+  background: var(--card);
   box-shadow: 0 0 0 3px rgba(231, 84, 128, 0.12);
 }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -1529,3 +1529,13 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
   color: #fff;
   border-radius: 999px;
 }
+
+/* keep native form controls readable on every theme */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+select, input, textarea { color: var(--ink); }
+option {
+  background: var(--card);
+  color: var(--ink);
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--rose); }
