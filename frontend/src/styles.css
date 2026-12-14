@@ -1342,7 +1342,7 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
 /* ============ Home hero image ============ */
 .hero.hero-bg {
   min-height: 400px;
-  background-size: cover;
+  background-color: #1a1218;
   background-position: center;
   background-repeat: no-repeat;
   padding: clamp(80px, 11vw, 140px) clamp(16px, 5vw, 64px);
@@ -1350,10 +1350,13 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
 .hero-bg-img {
   position: absolute;
   inset: 0;
-  background-size: cover;
+  background-color: #1a1218;
+  background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
   animation: heroFade 0.9s ease;
+  width: 100%;
+  height: 100%;
 }
 @keyframes heroFade {
   from { opacity: 0.2; }
@@ -1499,6 +1502,25 @@ code { background: var(--bg-soft); padding: 3px 8px; border-radius: 8px; font-si
   font-size: calc(0.9rem * var(--text-scale));
 }
 .admin-card select:focus { border-color: var(--rose); outline: none; }
+.admin-card label { /* inputs in settings cards need a visible box */ }
+.admin-card input:not([type="range"]):not([type="checkbox"]),
+.admin-card textarea {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--bg-soft);
+  color: var(--ink);
+  font-size: calc(0.9rem * var(--text-scale));
+  font-family: inherit;
+  width: 100%;
+}
+.admin-card input:not([type="range"]):not([type="checkbox"]):focus,
+.admin-card textarea:focus {
+  border-color: var(--rose);
+  outline: none;
+  background: var(--card);
+  box-shadow: 0 0 0 3px rgba(231, 84, 128, 0.12);
+}
 .admin-card input[type="range"] { accent-color: var(--rose); }
 .font-preview {
   padding: 14px 16px;

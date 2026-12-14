@@ -63,6 +63,8 @@ export const ADMIN_UI = {
     heroTextHint: 'Title and subtitle over the main image',
     heroTitleEn: 'Title (EN)',
     heroSubEn: 'Subtitle (EN)',
+    heroTitleFa: 'Title (FA)',
+    heroSubFa: 'Subtitle (FA)',
     heroInterval: 'Change every (seconds)',
     bottomBoxes: 'Bottom boxes',
     bottomBoxesHint: 'Edit the title, text, and picture of the three boxes on the home page.',

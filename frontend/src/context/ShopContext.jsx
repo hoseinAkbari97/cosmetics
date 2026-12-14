@@ -24,7 +24,7 @@ export function ShopProvider({ children }) {
       ? fromUrl
       : localStorage.getItem('glowLang') || 'en';
   });
-  const [theme, setThemeState] = useState(() => localStorage.getItem('glowTheme') || 'light');
+  const [theme, setThemeState] = useState(() => localStorage.getItem('glowTheme') || 'dark');
   const [home, setHome] = useState(null);
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);

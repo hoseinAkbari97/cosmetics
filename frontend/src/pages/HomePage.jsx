@@ -4,7 +4,7 @@ import { useShop } from '../context/ShopContext.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 
 export default function HomePage() {
-  const { t, categories, products, loading, home } = useShop();
+  const { t, categories, products, loading, home, lang } = useShop();
   const featured = products.slice(0, 8);
   const heroImages = (home?.hero_media || []).filter((m) => m && m.url);
   const intervalMs = Math.max(2, Number(home?.hero_interval) || 5) * 1000;
@@ -57,15 +57,17 @@ export default function HomePage() {
         )}
         {hero && <div className="hero-overlay" aria-hidden="true" />}
         <div className="hero-inner">
-          {/* Admin hero text (EN/FA) */}
-          {/* Show admin-entered hero text first */}
-          {home?.hero_title_en && <h1 className="hero-text">{home.hero_title_en}</h1>}
-          {home?.hero_title_fa && <h1 className="hero-text" dir="rtl">{home.hero_title_fa}</h1>}
-          {/* Fallback to i18n if no admin text */}
-          {home?.hero_title_en || home?.hero_title_fa ? null : <h1>{t.heroTitle}</h1>}
-          {home?.hero_sub_en && <p>{home.hero_sub_en}</p>}
-          {home?.hero_sub_fa && <p dir="rtl">{home.hero_sub_fa}</p>}
-          {home?.hero_sub_en || home?.hero_sub_fa ? null : <p>{t.heroSub}</p>}
+          {/* Admin hero text: show only the current language. Empty = show nothing. */}
+          {lang === 'en' ? (
+            home?.hero_title_en ? <h1 className="hero-text">{home.hero_title_en}</h1> : null
+          ) : (
+            home?.hero_title_fa ? <h1 className="hero-text" dir="rtl">{home.hero_title_fa}</h1> : null
+          )}
+          {lang === 'en' ? (
+            home?.hero_sub_en ? <p className="hero-text-sub">{home.hero_sub_en}</p> : null
+          ) : (
+            home?.hero_sub_fa ? <p className="hero-text-sub" dir="rtl">{home.hero_sub_fa}</p> : null
+          )}
           <div className="hero-cta">
             <Link className="btn btn-primary" to="/shop">
               {t.heroCta1}

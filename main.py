@@ -158,19 +158,18 @@ def clean_settings(payload: dict) -> dict:
         font_fa = current.get("font_fa", "default")
     bold = bool(payload.get("bold", current.get("bold", False)))
     italic = bool(payload.get("italic", current.get("italic", False)))
-    # Preserve hero text from payload or current; treat empty string as valid
-    hero_title_en = payload.get("hero_title_en", current.get("hero_title_en"))
-    if not hero_title_en:
-        hero_title_en = "Beauty that strengthens your hair"
-    hero_title_fa = payload.get("hero_title_fa", current.get("hero_title_fa"))
-    if not hero_title_fa:
-        hero_title_fa = "زیبایی که موهایت را تقویت می‌کند"
-    hero_sub_en = payload.get("hero_sub_en", current.get("hero_sub_en"))
-    if not hero_sub_en:
-        hero_sub_en = "Find hair care items, tools and cosmetics in one beautiful place"
-    hero_sub_fa = payload.get("hero_sub_fa", current.get("hero_sub_fa"))
-    if not hero_sub_fa:
-        hero_sub_fa = "کالاهای مراقبت مو، لوازم و ابزارهای آرایش را در یک مکان زیبا پیدا کنید"
+    # Hero text is nullable: an empty string means "clear it" and stays empty.
+    # Only an absent key keeps the current stored value.
+    def hero_text(key, limit):
+        value = payload.get(key)
+        if value is None:
+            value = current.get(key, "")
+        return str(value)[:limit]
+
+    hero_title_en = hero_text("hero_title_en", 200)
+    hero_title_fa = hero_text("hero_title_fa", 200)
+    hero_sub_en = hero_text("hero_sub_en", 400)
+    hero_sub_fa = hero_text("hero_sub_fa", 400)
     try:
         font_scale = int(payload.get("font_scale", current.get("font_scale", 100)))
     except (TypeError, ValueError):
@@ -300,7 +299,7 @@ def _password_meets_standards(password: str) -> bool:
         return False
     if not re.search(r"[0-9]", password):
         return False
-    if not re.search(r"[!@#$%^&*(),?":{}|<>]", password):
+    if not re.search(r"[!@#$%^&*(),?:{}|<>]", password):
         return False
     return True
 
@@ -534,10 +533,10 @@ def get_home(request: Request):
         "font_scale": settings.get("font_scale", 100),
         "bold": bool(settings.get("bold", False)),
         "italic": bool(settings.get("italic", False)),
-        "hero_title_en": settings.get("hero_title_en", 'جمال که موهایت را تقویت می‌کند'),
-        "hero_title_fa": settings.get("hero_title_fa", 'زیبایی که موهایت را تقویت می‌کند'),
-        "hero_sub_en": settings.get("hero_sub_en", 'Care products, hair care items and cosmetics in one beautiful place'),
-        "hero_sub_fa": settings.get("hero_sub_fa", 'کالاهای مراقبت مو، لوازم و ابزارهای آرایش را در یک مکان زیبا پیدا کنید'),
+        "hero_title_en": settings.get("hero_title_en", ""),
+        "hero_title_fa": settings.get("hero_title_fa", ""),
+        "hero_sub_en": settings.get("hero_sub_en", ""),
+        "hero_sub_fa": settings.get("hero_sub_fa", ""),
     }
 
 
