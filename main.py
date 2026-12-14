@@ -210,6 +210,15 @@ def clean_settings(payload: dict) -> dict:
     except (TypeError, ValueError):
         banner_height = 280
     banner_height = max(120, min(900, banner_height))
+    banner_width_raw = payload.get("banner_width", current.get("banner_width", 100))
+    if banner_width_raw in (None, ""):
+        banner_width = 100
+    else:
+        try:
+            banner_width = int(banner_width_raw)
+        except (TypeError, ValueError):
+            banner_width = 100
+    banner_width = max(40, min(100, banner_width))
     raw_features = payload.get("features") if isinstance(payload.get("features"), list) else []
     features = []
     for i in range(3):
@@ -264,6 +273,7 @@ def clean_settings(payload: dict) -> dict:
         "banner_media": banner_media,
         "banner_interval": banner_interval,
         "banner_height": banner_height,
+        "banner_width": banner_width,
         "banner_title_en": banner_title_en,
         "banner_title_fa": banner_title_fa,
         "banner_sub_en": banner_sub_en,
@@ -634,6 +644,7 @@ def get_home(request: Request):
         "banner_media": settings.get("banner_media") or [],
         "banner_interval": settings.get("banner_interval", 5),
         "banner_height": settings.get("banner_height", 280),
+        "banner_width": settings.get("banner_width", 100),
         "banner_title_en": settings.get("banner_title_en", ""),
         "banner_title_fa": settings.get("banner_title_fa", ""),
         "banner_sub_en": settings.get("banner_sub_en", ""),

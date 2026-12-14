@@ -371,6 +371,39 @@ function MediaEditor({ media, onChange, a }) {
   );
 }
 
+
+function BannerPreview({ homeSettings, a, lang }) {
+  const images = (homeSettings?.banner_media || []).filter((m) => m && m.url);
+  const interval = Math.max(2, Number(homeSettings?.banner_interval) || 5) * 1000;
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (images.length < 2) return undefined;
+    const id = setInterval(() => setIndex((i) => (i + 1) % images.length), interval);
+    return () => clearInterval(id);
+  }, [images.length, interval]);
+  const safeIndex = images.length ? Math.min(index, images.length - 1) : 0;
+  const current = images[safeIndex] || null;
+  const widthPct = Math.max(40, Math.min(100, Number(homeSettings?.banner_width ?? 100) || 100));
+  const heightPx = Math.max(120, Math.min(900, Number(homeSettings?.banner_height) || 280));
+  const boxHeight = Math.max(70, Math.min(360, Math.round(heightPx * 0.45)));
+  const title = lang === 'fa' ? homeSettings?.banner_title_fa : homeSettings?.banner_title_en;
+  const sub = lang === 'fa' ? homeSettings?.banner_sub_fa : homeSettings?.banner_sub_en;
+  return (
+    <div className="banner-preview-wrap">
+      <div className="banner-preview-frame">
+        <div className="banner-preview-box" style={{ width: widthPct + '%', height: boxHeight }}>
+          {current ? <img src={current.url} alt="" /> : <span className="muted">{a.bannerTitle}</span>}
+          <div className="banner-preview-text">
+            {title ? <strong dir={lang === 'fa' ? 'rtl' : undefined}>{title}</strong> : null}
+            {sub ? <span dir={lang === 'fa' ? 'rtl' : undefined}>{sub}</span> : null}
+          </div>
+        </div>
+      </div>
+      <p className="muted-small">{widthPct}% × {heightPx}px{images.length > 1 ? ' · ' + (safeIndex + 1) + ' / ' + images.length : ''}</p>
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const { lang, refreshHome } = useShop();
   const a = ADMIN_UI[lang];
@@ -1048,6 +1081,11 @@ export default function AdminPage() {
                 {a.bannerHeight} — {homeSettings.banner_height || 280}px
                 <input type="range" min="120" max="900" step="10" value={homeSettings.banner_height || 280} onChange={(e) => setHomeSettings((cur) => ({ ...cur, banner_height: Number(e.target.value) }))} />
               </label>
+              <label>
+                {a.bannerWidth} — {homeSettings.banner_width ?? 100}%
+                <input type="range" min="40" max="100" step="1" value={homeSettings.banner_width ?? 100} onChange={(e) => setHomeSettings((cur) => ({ ...cur, banner_width: Number(e.target.value) }))} />
+              </label>
+              <BannerPreview homeSettings={homeSettings} a={a} lang={lang} />
             </div>
 
             <div className="admin-card">

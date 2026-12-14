@@ -106,6 +106,14 @@ def _normalize(state: dict) -> dict:
         settings["banner_height"] = max(120, min(900, int(settings.get("banner_height", 280))))
     except (TypeError, ValueError):
         settings["banner_height"] = 280
+    _bw = settings.get("banner_width", 100)
+    if _bw in (None, ""):
+        settings["banner_width"] = 100
+    else:
+        try:
+            settings["banner_width"] = max(40, min(100, int(_bw)))
+        except (TypeError, ValueError):
+            settings["banner_width"] = 100
     # Hero text is nullable: missing/None becomes empty, empty stays empty.
     for key in ("hero_title_en", "hero_title_fa", "hero_sub_en", "hero_sub_fa", "banner_title_en", "banner_title_fa", "banner_sub_en", "banner_sub_fa"):
         if settings.get(key) is None:

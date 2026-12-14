@@ -318,6 +318,7 @@ DEFAULT_SETTINGS = {
     "banner_media": [],
     "banner_interval": 5,
     "banner_height": 280,
+    "banner_width": 100,
     "banner_title_en": '',
     "banner_title_fa": '',
     "banner_sub_en": '',
