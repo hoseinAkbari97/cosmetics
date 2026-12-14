@@ -22,7 +22,8 @@ DIST_DIR = os.path.join(BASE_DIR, "frontend", "dist")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 UPLOAD_DIR = os.path.join(storage.DATA_DIR, "uploads")
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024
-FONT_IDS = {"default", "inter", "poppins", "nunito", "lora", "playfair", "vazirmatn"}
+FONT_EN_IDS = {"default", "inter", "poppins", "nunito", "lora", "playfair"}
+FONT_FA_IDS = {"default", "vazirmatn", "noto-naskh", "noto-kufi", "markazi", "lalezar", "gulzar"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
 VIDEO_EXT = {".mp4", ".webm", ".mov", ".m4v", ".ogv"}
 SESSION_TTL = 12 * 3600
@@ -149,9 +150,14 @@ def clean_settings(payload: dict) -> dict:
     for i in range(3):
         item = raw_features[i] if i < len(raw_features) and isinstance(raw_features[i], dict) else {}
         features.append(clean_feature(item, old_features[i]))
-    font = payload.get("font")
-    if font not in FONT_IDS:
-        font = current.get("font", "default")
+    font_en = payload.get("font_en")
+    if font_en not in FONT_EN_IDS:
+        font_en = current.get("font_en", "default")
+    font_fa = payload.get("font_fa")
+    if font_fa not in FONT_FA_IDS:
+        font_fa = current.get("font_fa", "default")
+    bold = bool(payload.get("bold", current.get("bold", False)))
+    italic = bool(payload.get("italic", current.get("italic", False)))
     try:
         font_scale = int(payload.get("font_scale", current.get("font_scale", 100)))
     except (TypeError, ValueError):
@@ -161,8 +167,11 @@ def clean_settings(payload: dict) -> dict:
         "hero_media": hero_media,
         "hero_interval": hero_interval,
         "features": features,
-        "font": font,
+        "font_en": font_en,
+        "font_fa": font_fa,
         "font_scale": font_scale,
+        "bold": bold,
+        "italic": italic,
     }
 
 
@@ -486,8 +495,11 @@ def get_home(request: Request):
         "hero_media": settings.get("hero_media") or [],
         "hero_interval": settings.get("hero_interval", 5),
         "features": features,
-        "font": settings.get("font", "default"),
+        "font_en": settings.get("font_en", "default"),
+        "font_fa": settings.get("font_fa", "default"),
         "font_scale": settings.get("font_scale", 100),
+        "bold": bool(settings.get("bold", False)),
+        "italic": bool(settings.get("italic", False)),
     }
 
 

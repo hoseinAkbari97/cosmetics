@@ -82,8 +82,13 @@ def _normalize(state: dict) -> dict:
         settings["hero_interval"] = max(2, min(60, int(settings.get("hero_interval", 5))))
     except (TypeError, ValueError):
         settings["hero_interval"] = 5
-    settings.setdefault("font", "default")
+    if settings.get("font_en") is None:
+        settings["font_en"] = settings.get("font", "default")
+    settings.setdefault("font_en", "default")
+    settings.setdefault("font_fa", "default")
     settings.setdefault("font_scale", 100)
+    settings.setdefault("bold", False)
+    settings.setdefault("italic", False)
     feats = settings.get("features") if isinstance(settings.get("features"), list) else []
     merged = []
     for i, default in enumerate(DEFAULT_SETTINGS["features"]):

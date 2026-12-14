@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtPrice, uploadMedia } from '../api.js';
-import { FONT_OPTIONS, applyAppearance } from '../appearance.js';
+import { FONT_EN_OPTIONS, FONT_FA_OPTIONS, applyAppearance } from '../appearance.js';
 import { ADMIN_UI } from '../adminI18n.js';
 import { THEMES, useShop } from '../context/ShopContext.jsx';
 
@@ -856,18 +856,33 @@ export default function AdminPage() {
               <p className="muted">{a.fontHint}</p>
               <div className="grid2">
                 <label>
-                  {a.fontLabel}
+                  {a.fontLabelEn}
                   <select
-                    value={homeSettings.font || 'default'}
-                    onChange={(e) => setHomeSettings((cur) => ({ ...cur, font: e.target.value }))}
+                    value={homeSettings.font_en || 'default'}
+                    onChange={(e) => setHomeSettings((cur) => ({ ...cur, font_en: e.target.value }))}
                   >
-                    {FONT_OPTIONS.map((f) => (
+                    {FONT_EN_OPTIONS.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.label}
                       </option>
                     ))}
                   </select>
                 </label>
+                <label>
+                  {a.fontLabelFa}
+                  <select
+                    value={homeSettings.font_fa || 'default'}
+                    onChange={(e) => setHomeSettings((cur) => ({ ...cur, font_fa: e.target.value }))}
+                  >
+                    {FONT_FA_OPTIONS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="grid2">
                 <label>
                   {a.fontSize} — {homeSettings.font_scale || 100}%
                   <input
@@ -881,8 +896,35 @@ export default function AdminPage() {
                     }
                   />
                 </label>
+                <div className="font-toggles">
+                  <label className="filter-check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(homeSettings.bold)}
+                      onChange={(e) =>
+                        setHomeSettings((cur) => ({ ...cur, bold: e.target.checked }))
+                      }
+                    />
+                    <span>{a.boldLabel}</span>
+                  </label>
+                  <label className="filter-check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(homeSettings.italic)}
+                      onChange={(e) =>
+                        setHomeSettings((cur) => ({ ...cur, italic: e.target.checked }))
+                      }
+                    />
+                    <span>{a.italicLabel}</span>
+                  </label>
+                </div>
               </div>
-              <div className="font-preview">{a.fontPreview}</div>
+              <div className="font-preview" lang="en">
+                {a.fontPreview}
+              </div>
+              <div className="font-preview" lang="fa" dir="rtl">
+                {a.fontPreviewFa}
+              </div>
             </div>
 
             <div className="admin-card">
